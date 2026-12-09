@@ -236,6 +236,11 @@ function welcomeHtml() {
       <div class="tile t-paper"><span class="k">today</span><b class="huge">${day}<small>/${goal}</small></b><span class="bar dark"><i style="width:${Math.min(1, day / goal) * 100}%"></i></span><small>XP daily goal</small></div>
       <div class="tile t-cobalt"><span class="k">level</span><b class="huge lvl">${lvl.name}</b><span class="bar"><i style="width:${lvl.progress * 100}%"></i></span><small>${lvl.next ? `${lvl.next.xp - state.xp} XP to ${lvl.next.name}` : 'top level'}</small></div>
     </section>
+    <section class="how">
+      <div class="how-item"><b class="how-k auto">✔ auto-checked</b><p>Trace the output, does it compile, choose, find the bug, build the code: Memoize checks your answer.</p></div>
+      <div class="how-item"><b class="how-k self">✋ self-check</b><p>Write the code: you compare it with a model solution and a checklist, so be honest with yourself. Automatic tests are on the roadmap.</p></div>
+      <div class="how-item"><b class="how-k lang">EN + RU</b><p>Code and interface in English, explanations in Russian: Java and tech English at the same time.</p></div>
+    </section>
     <h2 class="sec">src/ <small>${course.length} packages</small></h2>
     <div class="mod-grid">${mods}</div>
     ${hard.length ? `<h2 class="sec">known bugs <small>your hardest files</small></h2><ul class="bugs">${hard.map(({ c, p }) => `<li><span class="err">✘ ${p.wrong}</span> ${pkgName(c.module)}/${escapeHtml(fileName(c))}</li>`).join('')}</ul>` : ''}
@@ -330,7 +335,7 @@ function dockHtml() {
     case 'BUG':
       return card.bugLines.length ? '<div class="dock-row"><span class="dock-label">👆 Tap the line with the bug in the editor, then Run.</span></div>' : '';
     case 'WRITE':
-      return '<div class="dock-row"><span class="dock-label">Write it, then press Run to compare with a model solution.</span></div>';
+      return '<div class="dock-row"><span class="dock-label">✋ Self-check task: write it, then press Run to compare with a model solution.</span></div>';
     default: return '';
   }
 }
@@ -574,7 +579,7 @@ function hintText(card) {
     CHOICE: 'Choose one option below, then Run.',
     BUG: card.bugLines.length ? 'Tap the line with the bug, then Run.' : 'Find the bug, then Run to compare.',
     PARSONS: 'Tap the lines in order. Tap a placed line to take it back.',
-    WRITE: 'Write the code in the editor. Run shows a model solution to compare.',
+    WRITE: 'Self-check task. Write the code in the editor. Run shows a model solution and a checklist to compare.',
   }[card.type];
 }
 

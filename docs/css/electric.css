@@ -162,3 +162,13 @@
 
 /* Outside a task the Run console shrinks to a slim strip, so pages get the space. */
 .ide:not(.view-task) .console { height: auto; min-height: 0; max-height: 64px; padding-top: 6px; padding-bottom: 6px; }
+
+/* how it works: honest notes on the Welcome page */
+.how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 4px; }
+.how-item { border: 1.5px solid #2a2a2a; border-radius: 14px; padding: 12px 14px; background: #181818; }
+.how-item p { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: #b9b9b9; }
+.how-k { display: inline-block; font-family: var(--mono, monospace); font-size: 12px; padding: 2px 8px; border-radius: 99px; }
+.how-k.auto { background: var(--lime); color: var(--ink); }
+.how-k.self { background: var(--pink, #ff5c8a); color: var(--ink); }
+.how-k.lang { background: var(--cobalt); color: #fff; }
+@media (max-width: 760px) { .how { grid-template-columns: 1fr; } }
