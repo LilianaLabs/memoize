@@ -1,3 +1,4 @@
+// Recall: an IDE-style Java trainer. Project tree = course, files = tasks, Run console = feedback.
 import { loadCourse } from './content.js';
 import * as E from './engine.js';
 import { loadState, saveState, resetState, addXp, touchStreak, currentStreak, dailyXp } from './store.js';
@@ -7,595 +8,660 @@ import { highlight, escapeHtml } from './highlight.js';
 const app = document.getElementById('app');
 let course = [];
 let state = loadState();
-let run = null; // the current study session
+let run = null;                         // the current session
+let view = { kind: 'welcome' };         // what the editor shows
+let tabs = [{ key: 'welcome', label: 'Welcome.md', icon: 'md' }];
+let consoleLines = [];
+const expanded = new Set();
+let treeOpen = false;
 
 const TYPE_LABEL = {
   THEORY: 'Theory', OUTPUT: 'Trace the output', COMPILE: 'Will it compile?', CHOICE: 'Choose',
   BUG: 'Find the bug', PARSONS: 'Build the code', WRITE: 'Write it',
 };
+const PKG = { 1: 'scanner', 2: 'arrays', 3: 'classes', 4: 'constructors', 5: 'access', 6: 'statics', 7: 'calling', 8: 'packages' };
 
-// ── Small helpers ─────────────────────────────────────────
+// ── helpers ───────────────────────────────────────────────
 
-const $ = (sel, root = app) => root.querySelector(sel);
-const $$ = (sel, root = app) => [...root.querySelectorAll(sel)];
-const buzz = ms => { if (state.settings.vibration && navigator.vibrate) navigator.vibrate(ms); };
+const $ = (s, r = app) => r.querySelector(s);
+const $$ = (s, r = app) => [...r.querySelectorAll(s)];
 const save = () => saveState(state);
+const buzz = ms => { if (state.settings.vibration && navigator.vibrate) navigator.vibrate(ms); };
+const pkgName = n => PKG[n] || `module${n}`;
+const fileName = card => card.type === 'THEORY' ? 'README.md'
+  : card.title.replace(/\(.*?\)/g, '').replace(/[^A-Za-z0-9 ]/g, ' ').trim().split(/\s+/)
+    .map(w => w[0].toUpperCase() + w.slice(1)).join('') + '.java';
+const dots = box => `<span class="dots">${Array.from({ length: E.MAX_BOX }, (_, i) => `<i class="${i < box ? 'on' : ''}"></i>`).join('')}</span>`;
 
 function shuffle(list) {
   const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
 
-function codeBlock(code, { tappable = false, extraClass = '' } = {}) {
-  const rows = code.split('\n').map((line, i) => {
-    const n = i + 1;
-    const body = highlight(line.replace(/\t/g, '    ')) || '&nbsp;';
-    return tappable
-      ? `<button class="code-row tappable" data-line="${n}"><span class="ln">${n}</span><span class="lc">${body}</span></button>`
-      : `<div class="code-row"><span class="ln">${n}</span><span class="lc">${body}</span></div>`;
-  }).join('');
-  return `<div class="code ${extraClass}">${rows}</div>`;
+function ring(fraction, size = 22, stroke = 3) {
+  const r = (size - stroke) / 2, c = 2 * Math.PI * r, off = c * (1 - Math.max(0, Math.min(1, fraction)));
+  return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="ring-bg" stroke-width="${stroke}"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="ring-fg" stroke-width="${stroke}" stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>`;
 }
 
-/** Theory text: paragraphs, indented lines become code, "Trap:", "Pro tip:" and "RU:" get their own style. */
-function richText(text) {
+function wrapText(text, width) {
+  const out = [];
+  let cur = '';
+  for (const w of text.split(/\s+/)) {
+    if (cur && (cur + ' ' + w).length > width) { out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+/** Theory text as a README: paragraphs, code, Trap / Pro tip callouts, Russian summary. */
+function readme(text) {
   const blocks = [];
   let code = [];
-  const flushCode = () => {
-    if (code.length) blocks.push(`<div class="inline-code">${code.map(l => `<div>${highlight(l) || '&nbsp;'}</div>`).join('')}</div>`);
+  const flush = () => {
+    if (code.length) blocks.push(`<pre class="md-code">${code.map(l => highlight(l) || ' ').join('\n')}</pre>`);
     code = [];
   };
   for (const raw of text.split('\n')) {
     if (raw.startsWith('    ')) { code.push(raw.slice(4)); continue; }
-    flushCode();
+    flush();
     const line = raw.trim();
     if (!line) continue;
     const safe = escapeHtml(line);
-    if (line.startsWith('Trap:')) blocks.push(`<div class="callout trap"><b>⚠ Trap</b>${safe.slice(5)}</div>`);
-    else if (line.startsWith('Pro tip:')) blocks.push(`<div class="callout tip"><b>💡 Pro tip</b>${safe.slice(8)}</div>`);
-    else if (line.startsWith('RU:')) blocks.push(`<p class="ru">${safe.slice(3).trim()}</p>`);
+    if (line.startsWith('Trap:')) blocks.push(`<div class="md-callout trap"><b>⚠ Trap</b>${safe.slice(5)}</div>`);
+    else if (line.startsWith('Pro tip:')) blocks.push(`<div class="md-callout tip"><b>💡 Pro tip</b>${safe.slice(8)}</div>`);
+    else if (line.startsWith('RU:')) blocks.push(`<p class="md-ru">${safe.slice(3).trim()}</p>`);
     else blocks.push(`<p>${safe}</p>`);
   }
-  flushCode();
+  flush();
   return blocks.join('');
 }
 
-function ring(fraction, size = 44, stroke = 5, cls = '') {
-  const r = (size - stroke) / 2, c = 2 * Math.PI * r;
-  const off = c * (1 - Math.max(0, Math.min(1, fraction)));
-  return `<svg class="ring ${cls}" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="ring-bg" stroke-width="${stroke}"/>
-    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="ring-fg" stroke-width="${stroke}"
-      stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>`;
-}
+// ── console ───────────────────────────────────────────────
 
-const dots = box => Array.from({ length: E.MAX_BOX }, (_, i) => `<i class="${i < box ? 'on' : ''}"></i>`).join('');
-
-function nav(active) {
-  const item = (id, icon, label) =>
-    `<button class="nav-item ${active === id ? 'active' : ''}" data-nav="${id}"><span>${icon}</span>${label}</button>`;
-  return `<nav class="bottom-nav">${item('home', '◆', 'Learn')}${item('memory', '◎', 'Memory')}${item('settings', '⚙', 'Settings')}</nav>`;
-}
-
-function bindNav() {
-  $$('[data-nav]').forEach(b => b.addEventListener('click', () => {
-    sound.tap();
-    ({ home: renderHome, memory: renderMemory, settings: renderSettings })[b.dataset.nav]();
-  }));
-}
-
-function topStats() {
-  const lvl = E.levelFor(state.xp);
-  const streak = currentStreak(state);
-  const goal = state.settings.dailyGoal;
-  const day = dailyXp(state);
-  return `<div class="topstats">
-    <div class="stat streak ${streak ? 'lit' : ''}" title="Day streak"><span class="flame">🔥</span><b>${streak}</b></div>
-    <div class="stat goal" title="Daily goal: ${day}/${goal} XP">${ring(day / goal, 34, 4)}<b>${Math.min(day, goal)}/${goal}</b></div>
-    <div class="stat level"><span class="lvl-name">${lvl.name}</span>
-      <div class="lvl-bar"><div style="width:${Math.round(lvl.progress * 100)}%"></div></div>
-      <small>${state.xp} XP</small></div>
-  </div>`;
-}
-
-// ── Home ──────────────────────────────────────────────────
-
-function renderHome() {
-  run = null;
-  const next = state.session + 1;
-  const waiting = E.countWaiting(course, state, next);
-  const minutes = Math.max(1, Math.round(waiting * 0.6));
-  const modules = course.map(mod => {
-    const m = E.mastery(mod, state);
-    const done = m >= E.UNLOCK;
-    const started = mod.cards.some(c => E.progressOf(state, c.id).box > 0);
-    const status = done ? 'done' : started ? 'active' : 'new';
-    return `<button class="module ${status}" data-module="${mod.number}">
-      <span class="mod-num">${done ? '✓' : mod.number}</span>
-      <span class="mod-body"><b>${escapeHtml(mod.title)}</b><small>${escapeHtml(mod.subtitle)}</small>
-        <span class="mod-bar"><span style="width:${Math.round(m * 100)}%"></span></span></span>
-      <span class="mod-pct">${Math.round(m * 100)}%</span>
-    </button>`;
-  }).join('');
-
-  app.innerHTML = `<div class="screen home">
-    <header class="brand"><span class="logo">recall<span class="cursor">_</span></span>${topStats()}</header>
-    <section class="hero">
-      <p class="eyebrow">spaced repetition for my brain</p>
-      <button class="primary big" data-act="start" ${waiting ? '' : 'disabled'}>
-        ${waiting ? 'Continue' : 'All caught up ✓'}</button>
-      <p class="hero-note">${waiting ? `${waiting} cards waiting · about ${minutes} min` : 'Cards come back on their own schedule.'}</p>
-    </section>
-    <h3 class="section-title">Your path</h3>
-    <section class="path">${modules}
-      <div class="module soon"><span class="mod-num">…</span><span class="mod-body"><b>Next up</b>
-        <small>Overloading · Inheritance · Polymorphism · Interfaces · Exceptions · Programmer thinking</small></span></div>
-    </section>
-    ${nav('home')}
-  </div>`;
-
-  $('[data-act="start"]')?.addEventListener('click', () => { sound.tap(); startSession(null); });
-  $$('[data-module]').forEach(b => b.addEventListener('click', () => { sound.tap(); renderModule(+b.dataset.module); }));
-  bindNav();
-}
-
-function renderModule(number) {
-  const mod = course.find(m => m.number === number);
-  const theory = mod.cards.find(c => c.type === 'THEORY');
-  const m = E.mastery(mod, state);
-  const rows = mod.cards.filter(c => c.type !== 'THEORY').map(c => {
-    const p = E.progressOf(state, c.id);
-    return `<li><span class="dots">${dots(p.box)}</span><span>${escapeHtml(c.title)}</span><small>${TYPE_LABEL[c.type]}</small></li>`;
-  }).join('');
-  app.innerHTML = `<div class="screen module-screen">
-    <header class="sub-head"><button class="icon-btn" data-act="back">←</button><span>Module ${mod.number}</span></header>
-    <h1>${escapeHtml(mod.title)}</h1><p class="muted">${escapeHtml(mod.subtitle)}</p>
-    <div class="mastery">${ring(m, 64, 6)}<div><b>${Math.round(m * 100)}% mastered</b><small>80% opens the badge</small></div></div>
-    <div class="row-buttons">
-      <button class="primary" data-act="practice">Practice this module</button>
-      ${theory ? '<button class="ghost" data-act="theory">Read the theory</button>' : ''}
-    </div>
-    <ul class="task-list">${rows}</ul>
-  </div>`;
-  $('[data-act="back"]').addEventListener('click', renderHome);
-  $('[data-act="practice"]').addEventListener('click', () => { sound.tap(); startSession(number); });
-  $('[data-act="theory"]')?.addEventListener('click', () => renderTheory(theory, number));
-}
-
-function renderTheory(card, number) {
-  app.innerHTML = `<div class="screen theory-screen">
-    <header class="sub-head"><button class="icon-btn" data-act="back">←</button><span>Theory</span></header>
-    <article class="card static"><h2>${escapeHtml(card.title)}</h2><div class="prompt">${richText(card.prompt)}</div></article>
-  </div>`;
-  $('[data-act="back"]').addEventListener('click', () => renderModule(number));
-}
-
-// ── Study session ─────────────────────────────────────────
-
-function startSession(moduleNumber) {
-  const session = state.session + 1;
-  const queue = E.buildQueue(course, state, session, moduleNumber);
-  if (!queue.length) { renderHome(); return; }
-  state.session = session;
-  const masteredBefore = course.filter(m => E.mastery(m, state) >= E.UNLOCK).map(m => m.number);
-  run = {
-    queue, index: 0, session, right: 0, answered: 0, xp: 0, retried: new Set(),
-    used: new Set(queue.map(c => c.id)), masteredBefore, levelBefore: E.levelFor(state.xp).index,
-  };
-  save();
-  renderCard();
-}
-
-function renderCard() {
-  const card = run.queue[run.index];
-  const p = E.progressOf(state, card.id);
-  run.hintsUsed = 0;
-  run.answer = null;
-  const progress = run.index / run.queue.length;
-  const boxChip = p.box === 0 ? '<span class="chip new">✦ new</span>' : `<span class="chip box">${dots(p.box)}</span>`;
-
-  let answerArea = '';
-  let code = card.code ? codeBlock(card.code, { tappable: card.type === 'BUG' && card.bugLines.length > 0 }) : '';
-  switch (card.type) {
-    case 'OUTPUT':
-      answerArea = `<input class="out-input" placeholder="Type the output…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">`;
-      break;
-    case 'COMPILE':
-      answerArea = `<div class="choices two">
-        <button class="choice" data-val="y"><span class="key">Y</span>Compiles</button>
-        <button class="choice" data-val="n"><span class="key">N</span>Does not compile</button></div>`;
-      break;
-    case 'CHOICE':
-      answerArea = `<div class="choices">${card.options.map((o, i) =>
-        `<button class="choice" data-val="${i}"><span class="key">${String.fromCharCode(97 + i)}</span><code>${escapeHtml(o)}</code></button>`).join('')}</div>`;
-      break;
-    case 'PARSONS':
-      run.pool = shuffle(card.parsonsLines.map((text, i) => ({ text, i })));
-      run.placed = [];
-      answerArea = `<div class="parsons"><div class="p-target" aria-label="Your program"><span class="p-empty">Tap the lines below in the right order</span></div>
-        <div class="p-pool"></div></div>`;
-      break;
-    case 'WRITE':
-      answerArea = `<textarea class="editor" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="// write your code here…"></textarea>
-        <p class="hint-line">On the phone? Write it on paper, then compare.</p>`;
-      break;
-    case 'BUG':
-      if (!card.bugLines.length) answerArea = '<p class="hint-line">Find it, then compare with the fix.</p>';
-      break;
-    default:
-      break;
-  }
-
-  const mainLabel = card.type === 'THEORY' ? 'Got it' : card.type === 'WRITE' ? 'Compare' : 'Check';
-  const ready = card.type === 'THEORY' || card.type === 'WRITE' || (card.type === 'BUG' && !card.bugLines.length);
-
-  app.innerHTML = `<div class="screen study">
-    <header class="s-top">
-      <button class="icon-btn" data-act="quit" aria-label="Finish">✕</button>
-      <div class="s-bar"><div class="s-fill" style="width:${progress * 100}%"></div></div>
-      <span class="s-count">${run.index + 1}/${run.queue.length}</span>
-    </header>
-    <main class="card enter">
-      <div class="chips"><span class="chip mod">M${card.module} · ${escapeHtml(card.moduleTitle)}</span>
-        <span class="chip type">${TYPE_LABEL[card.type]}</span>${boxChip}</div>
-      <h2>${escapeHtml(card.title)}</h2>
-      <div class="prompt">${card.type === 'THEORY' ? richText(card.prompt) : `<p>${escapeHtml(card.prompt)}</p>`}</div>
-      ${code}
-      <div class="answer">${answerArea}</div>
-      <div class="hints"></div>
-    </main>
-    <footer class="s-actions">
-      ${card.hints.length ? `<button class="ghost" data-act="hint">💡 Hint <small>${card.hints.length}</small></button>` : '<span></span>'}
-      ${card.type === 'THEORY' ? '<button class="ghost" data-act="later">Later</button>' : ''}
-      <button class="primary" data-act="check" ${ready ? '' : 'disabled'}>${mainLabel}</button>
-    </footer>
-    <div class="sheet" aria-live="polite"></div>
-  </div>`;
-
-  requestAnimationFrame(() => { const f = $('.s-fill'); if (f) f.style.width = `${progress * 100}%`; });
-  bindCard(card);
-}
-
-function bindCard(card) {
-  const checkBtn = $('[data-act="check"]');
-  const setAnswer = value => { run.answer = value; checkBtn.disabled = value == null || value === ''; };
-
-  $('[data-act="quit"]').addEventListener('click', () => finishSession());
-  $('[data-act="hint"]')?.addEventListener('click', e => {
-    if (run.hintsUsed >= card.hints.length) return;
-    const text = card.hints[run.hintsUsed];
-    run.hintsUsed++;
-    sound.hint();
-    $('.hints').insertAdjacentHTML('beforeend', `<div class="hint pop"><b>Hint ${run.hintsUsed}</b>${escapeHtml(text)}</div>`);
-    const left = card.hints.length - run.hintsUsed;
-    e.currentTarget.innerHTML = left ? `💡 Hint <small>${left}</small>` : '💡 No more hints';
-    if (!left) e.currentTarget.disabled = true;
-  });
-  $('[data-act="later"]')?.addEventListener('click', () => submit(card, false));
-
-  if (card.type === 'OUTPUT') {
-    const input = $('.out-input');
-    input.addEventListener('input', () => setAnswer(input.value.trim()));
-    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !checkBtn.disabled) checkBtn.click(); });
-    setTimeout(() => input.focus({ preventScroll: true }), 300);
-  }
-  if (card.type === 'COMPILE' || card.type === 'CHOICE') {
-    $$('.choice').forEach(btn => btn.addEventListener('click', () => {
-      $$('.choice').forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
-      sound.select();
-      setAnswer(card.type === 'CHOICE' ? +btn.dataset.val : btn.dataset.val);
-    }));
-  }
-  if (card.type === 'BUG' && card.bugLines.length) {
-    $$('.code-row.tappable').forEach(row => row.addEventListener('click', () => {
-      $$('.code-row.tappable').forEach(r => r.classList.remove('selected'));
-      row.classList.add('selected');
-      sound.select();
-      setAnswer(+row.dataset.line);
-    }));
-  }
-  if (card.type === 'PARSONS') drawParsons(setAnswer);
-
-  checkBtn.addEventListener('click', () => {
-    if (card.type === 'THEORY') submit(card, true);
-    else if (card.type === 'WRITE' || (card.type === 'BUG' && !card.bugLines.length)) showSelfCheck(card);
-    else submit(card, E.check(card, run.answer));
-  });
-}
-
-function drawParsons(setAnswer) {
-  const target = $('.p-target'), pool = $('.p-pool');
-  const line = (item, where, idx) => `<button class="p-line" data-where="${where}" data-idx="${idx}">${highlight(where === 'placed' ? item.text : item.text.trim())}</button>`;
-  target.innerHTML = run.placed.length
-    ? run.placed.map((it, i) => line(it, 'placed', i)).join('')
-    : '<span class="p-empty">Tap the lines below in the right order</span>';
-  pool.innerHTML = run.pool.map((it, i) => line(it, 'pool', i)).join('');
-  $$('.p-line').forEach(b => b.addEventListener('click', () => {
-    sound.tap();
-    const idx = +b.dataset.idx;
-    if (b.dataset.where === 'pool') run.placed.push(run.pool.splice(idx, 1)[0]);
-    else run.pool.push(run.placed.splice(idx, 1)[0]);
-    drawParsons(setAnswer);
-  }));
-  setAnswer(run.pool.length === 0 ? run.placed.map(it => it.text) : null);
-}
-
-/** Write / find-the-bug without line numbers: show the solution, you decide honestly. */
-function showSelfCheck(card) {
-  lockCard();
-  const codeToShow = card.type === 'WRITE' ? card.solution : card.fix;
-  const checklist = card.checks.length
-    ? `<ul class="checklist">${card.checks.map(c => `<li>${escapeHtml(c)}</li>`).join('')}</ul>` : '';
-  openSheet('neutral', `<div class="sheet-head"><span class="badge">⇄</span><b>Compare with your code</b></div>
-    <div class="sheet-body">${codeToShow ? codeBlock(codeToShow, { extraClass: 'small' }) : ''}${checklist}
-      ${card.explain ? `<div class="why"><b>Why</b>${escapeHtml(card.explain)}</div>` : ''}</div>
-    <div class="row-buttons"><button class="ghost" data-act="no">Not yet</button><button class="primary" data-act="yes">I got it ✓</button></div>`);
-  $('[data-act="yes"]').addEventListener('click', () => submit(card, true, { skipSheetReveal: true }));
-  $('[data-act="no"]').addEventListener('click', () => submit(card, false, { skipSheetReveal: true }));
-}
-
-function lockCard() {
-  $$('.choice, .code-row.tappable, .p-line, .out-input, .editor, [data-act="hint"], [data-act="check"], [data-act="later"]')
-    .forEach(el => { el.disabled = true; });
-}
-
-function submit(card, ok, { skipSheetReveal = false } = {}) {
-  lockCard();
-  const move = E.grade(state, card, ok, run.session);
-  const gained = E.xpFor(card, ok, run.hintsUsed);
-  if (gained) addXp(state, gained);
-  run.xp += gained;
-  if (card.type !== 'THEORY') { run.answered++; if (ok) run.right++; }
-
-  let extra = '';
-  if (!ok && card.type !== 'THEORY') {
-    const linked = E.sendLinkedBack(course, state, card, run.session);
-    if (linked) extra += `<p class="linked">↺ The older topic “${escapeHtml(linked.title)}” goes back to box 1.</p>`;
-    // Duolingo-style: the mistake comes back at the end, and a different task on the same idea comes soon.
-    if (!run.retried.has(card.id)) {
-      run.retried.add(card.id);
-      run.queue.push(card);
-      const sib = E.findSibling(course, state, card, run.used);
-      if (sib) {
-        run.used.add(sib.id);
-        run.queue.splice(run.index + 2, 0, sib);
-        extra += '<p class="linked">↻ You will get another task on this idea in a moment.</p>';
-      }
+function log(html, cls = '', delay = 0) {
+  const add = () => {
+    consoleLines.push({ html, cls });
+    const box = $('.console');
+    if (box) {
+      box.insertAdjacentHTML('beforeend', `<div class="cl ${cls} fresh">${html}</div>`);
+      box.scrollTop = box.scrollHeight;
     }
-  }
-  save();
+  };
+  if (delay) setTimeout(add, delay); else add();
+}
+const clearConsole = () => { consoleLines = []; const b = $('.console'); if (b) b.innerHTML = ''; };
 
-  // visual feedback on the card
-  if (card.type === 'CHOICE' || card.type === 'COMPILE') {
-    const right = card.type === 'CHOICE' ? String(card.correctIndex) : (card.compilesBool ? 'y' : 'n');
-    $$('.choice').forEach(b => {
-      if (b.dataset.val === right) b.classList.add('right');
-      else if (b.classList.contains('selected')) b.classList.add('wrong');
-    });
-  }
-  if (card.type === 'BUG' && card.bugLines.length) {
-    $$('.code-row.tappable').forEach(r => {
-      if (card.bugLines.includes(+r.dataset.line)) r.classList.add('right');
-      else if (r.classList.contains('selected')) r.classList.add('wrong');
-    });
-  }
-  if (card.type === 'OUTPUT') $('.out-input').classList.add(ok ? 'right' : 'wrong');
+// ── shell ─────────────────────────────────────────────────
 
-  if (card.type === 'THEORY') { sound.tap(); next(); return; }
+function render() {
+  const lvl = E.levelFor(state.xp);
+  const goal = state.settings.dailyGoal, day = dailyXp(state), streak = currentStreak(state);
+  const card = view.kind === 'task' ? run.queue[run.index] : null;
+  const primary = primaryAction();
 
-  if (ok) { sound.correct(); buzz(15); } else { sound.wrong(); buzz([30, 40, 30]); }
-  const when = move.to <= 1 ? 'comes back next session' : `back in ${E.interval(move.to)} sessions`;
-  const moveLine = `<p class="move">${move.from === 0 ? 'new' : 'box ' + move.from} → <b>box ${move.to}</b> <span class="dots">${dots(move.to)}</span> · ${when}</p>`;
-
-  let reveal = '';
-  if (!skipSheetReveal) {
-    if (!ok) reveal += `<p class="solution">${solutionText(card)}</p>`;
-    if (card.type === 'BUG' && card.fix) reveal += `<p class="label">The fix</p>${codeBlock(card.fix, { extraClass: 'small' })}`;
-    if (card.type === 'PARSONS' && !ok) reveal += codeBlock(card.parsonsLines.join('\n'), { extraClass: 'small' });
-    if (card.explain) reveal += `<div class="why"><b>Why</b>${escapeHtml(card.explain)}</div>`;
-  }
-  const head = ok
-    ? `<span class="badge">✓</span><b>${pick(['Correct!', 'Nice!', 'Exactly.', 'Clean.'])}</b>${gained ? `<span class="xp">+${gained} XP</span>` : ''}`
-    : `<span class="badge">✕</span><b>Not quite</b>`;
-  openSheet(ok ? 'ok' : 'bad', `<div class="sheet-head">${head}</div>
-    <div class="sheet-body">${reveal}${moveLine}${extra}</div>
-    <button class="primary wide" data-act="next">Continue</button>`);
-  $('[data-act="next"]').addEventListener('click', () => { sound.tap(); next(); });
+  app.innerHTML = `<div class="ide ${treeOpen ? 'tree-open' : ''}">
+    <header class="titlebar">
+      <button class="tb-btn menu" data-act="tree" aria-label="Project">☰</button>
+      <span class="lights"><i></i><i></i><i></i></span>
+      <button class="project" data-act="home"><span class="badge">R</span>recall</button>
+      <span class="branch">⎇ main</span>
+      <span class="spacer"></span>
+      <span class="chip streak ${streak ? 'lit' : ''}" title="Day streak">🔥 <b>${streak}</b></span>
+      <span class="chip goal" title="Daily goal">${ring(day / goal)}<b>${Math.min(day, goal)}</b>/${goal}</span>
+      <span class="chip level hide-sm" title="${state.xp} XP"><span class="lvl">${lvl.name}</span><span class="lvl-bar"><i style="width:${Math.round(lvl.progress * 100)}%"></i></span><b class="xp-count">${state.xp}</b> XP</span>
+      <button class="run-btn" data-act="primary" ${primary.disabled ? 'disabled' : ''}>${primary.label}</button>
+    </header>
+    <div class="body">
+      <aside class="tree">${treeHtml()}</aside>
+      <div class="scrim" data-act="tree"></div>
+      <section class="center">
+        <nav class="tabs">${tabs.map(t => `<button class="tab ${t.key === activeKey() ? 'active' : ''}" data-tab="${t.key}"><span class="fi ${t.icon}">${t.icon === 'md' ? '≡' : t.icon === 'cfg' ? '⚙' : 'J'}</span>${escapeHtml(t.label)}${t.key !== 'welcome' ? '<span class="x" data-close="' + t.key + '">✕</span>' : ''}</button>`).join('')}</nav>
+        <div class="editor">${mainHtml()}</div>
+        <div class="dock">${dockHtml()}</div>
+        <section class="tool">
+          <div class="tool-head"><span class="tool-tab">▶ Run</span>${card ? `<span class="tool-file">${escapeHtml(fileName(card))}</span>` : ''}<span class="spacer"></span>
+            ${card && card.hints.length ? `<button class="tool-btn" data-act="hint" ${hintsLeft() ? '' : 'disabled'}>💡 Hint${hintsLeft() ? ` <small>${hintsLeft()}</small>` : ''}</button>` : ''}
+            ${card && card.explain && run.phase === 'done' ? '<button class="tool-btn" data-act="why">❓ Why</button>' : ''}
+            ${card && card.type !== 'THEORY' ? '<button class="tool-btn hide-sm" data-act="theory">📖 Theory</button>' : ''}
+          </div>
+          <div class="console">${consoleLines.map(l => `<div class="cl ${l.cls}">${l.html}</div>`).join('')}</div>
+        </section>
+      </section>
+    </div>
+    <footer class="status">${statusHtml(card)}</footer>
+  </div>`;
+  bind();
+  const c = $('.console'); if (c) c.scrollTop = c.scrollHeight;
 }
 
-const pick = list => list[Math.floor(Math.random() * list.length)];
+function activeKey() {
+  if (view.kind === 'task') return 'task';
+  if (view.kind === 'module') return `mod${view.number}`;
+  return view.kind;
+}
 
-function solutionText(card) {
-  switch (card.type) {
-    case 'OUTPUT': return `It prints: <code>${escapeHtml(card.answer)}</code>`;
-    case 'COMPILE': return card.compilesBool ? 'It compiles.' : 'It does not compile.';
-    case 'CHOICE': return `Right answer: <code>${escapeHtml(card.options[card.correctIndex])}</code>`;
-    case 'BUG': return `The bug is on line ${card.bugLines.join(' / ')}.`;
-    case 'PARSONS': return 'The right order:';
+function openTab(key, label, icon) {
+  if (!tabs.find(t => t.key === key)) tabs.push({ key, label, icon });
+  else tabs.find(t => t.key === key).label = label;
+  if (tabs.length > 5) tabs.splice(1, 1);
+}
+
+function treeHtml() {
+  const mods = course.map(mod => {
+    const m = E.mastery(mod, state);
+    const open = expanded.has(mod.number) || (view.kind === 'task' && run.queue[run.index].module === mod.number) || (view.kind === 'module' && view.number === mod.number);
+    const files = open ? mod.cards.map(c => {
+      const p = E.progressOf(state, c.id);
+      const cur = view.kind === 'task' && run.queue[run.index].id === c.id;
+      const st = p.box === 0 ? '' : p.box === 1 ? 'wrong' : 'done';
+      return `<button class="node file ${st} ${cur ? 'active' : ''}" data-card="${c.id}"><span class="fi ${c.type === 'THEORY' ? 'md' : 'java'}">${c.type === 'THEORY' ? '≡' : 'J'}</span><span class="nm">${escapeHtml(fileName(c))}</span>${p.box ? dots(p.box) : '<small>new</small>'}</button>`;
+    }).join('') : '';
+    return `<button class="node pkg ${view.kind === 'module' && view.number === mod.number ? 'active' : ''}" data-module="${mod.number}">
+      <span class="arrow">${open ? '▾' : '▸'}</span><span class="pk">▣</span><span class="nm">${pkgName(mod.number)}</span>
+      <small class="${m >= E.UNLOCK ? 'ok' : ''}">${m >= E.UNLOCK ? '✓' : Math.round(m * 100) + '%'}</small></button>${files}`;
+  }).join('');
+  return `<h4>Project</h4>
+    <button class="node root" data-act="home"><span class="arrow">▾</span><span class="pk">📁</span><span class="nm">src</span></button>
+    ${mods}
+    <div class="node soon"><span class="arrow">▸</span><span class="pk">▣</span><span class="nm">inheritance</span><small>soon</small></div>
+    <div class="node soon"><span class="arrow">▸</span><span class="pk">▣</span><span class="nm">thinking</span><small>soon</small></div>
+    <h4>Tools</h4>
+    <button class="node" data-act="memory"><span class="arrow"></span><span class="pk">◎</span><span class="nm">Memory.md</span></button>
+    <button class="node" data-act="settings"><span class="arrow"></span><span class="pk">⚙</span><span class="nm">settings.json</span></button>`;
+}
+
+function statusHtml(card) {
+  const streak = currentStreak(state);
+  if (card) {
+    const p = E.progressOf(state, card.id);
+    const pct = run.index / run.queue.length;
+    return `<span class="path">${pkgName(card.module)} / <b>${escapeHtml(fileName(card))}</b></span>
+      ${p.box ? dots(p.box) : '<span class="new">new</span>'}
+      <span class="spacer"></span>
+      <span class="sess"><span class="sbar"><i style="width:${pct * 100}%"></i></span>${run.index + 1}/${run.queue.length}</span>
+      <span class="hide-sm">🔥 ${streak}</span><span class="hide-sm">${state.xp} XP</span><span class="hide-sm">Java 25</span>`;
+  }
+  return `<span class="path">recall / <b>${view.kind === 'welcome' ? 'Welcome.md' : view.kind}</b></span><span class="spacer"></span>
+    <span class="hide-sm">UTF-8</span><span>Java 25</span>`;
+}
+
+// ── views ─────────────────────────────────────────────────
+
+function mainHtml() {
+  switch (view.kind) {
+    case 'welcome': return welcomeHtml();
+    case 'module': return moduleHtml(view.number);
+    case 'task': return taskHtml();
+    case 'report': return view.html;
+    case 'memory': return memoryHtml();
+    case 'settings': return settingsHtml();
+    case 'theory': return `<article class="page">${readme(view.card.prompt)}</article>`;
     default: return '';
   }
 }
 
-function openSheet(kind, html) {
-  const sheet = $('.sheet');
-  sheet.className = `sheet ${kind}`;
-  sheet.innerHTML = html;
-  requestAnimationFrame(() => sheet.classList.add('open'));
-  setTimeout(() => sheet.querySelector('.primary')?.focus({ preventScroll: true }), 250);
+function welcomeHtml() {
+  const waiting = E.countWaiting(course, state, state.session + 1);
+  const lvl = E.levelFor(state.xp);
+  const hard = E.allCards(course).map(c => ({ c, p: E.progressOf(state, c.id) })).filter(x => x.p.wrong > 0)
+    .sort((a, b) => b.p.wrong - a.p.wrong).slice(0, 4);
+  const mods = course.map(mod => {
+    const m = E.mastery(mod, state);
+    return `<button class="mod-row" data-module="${mod.number}"><span class="pk">▣</span><span class="nm">${pkgName(mod.number)}</span><span class="ttl">${escapeHtml(mod.title)}</span><span class="bar"><i style="width:${m * 100}%"></i></span><span class="pct">${Math.round(m * 100)}%</span></button>`;
+  }).join('');
+  return `<article class="page welcome">
+    <h1 class="logo">recall<span class="cursor">_</span></h1>
+    <p class="tagline">spaced repetition for my brain</p>
+    <div class="cta">
+      <button class="big-run" data-act="start" ${waiting ? '' : 'disabled'}>▶ ${waiting ? 'Run session' : 'All caught up ✓'}</button>
+      <span>${waiting ? `${waiting} files waiting · about ${Math.max(1, Math.round(waiting * 0.6))} min` : 'Cards come back on their own schedule.'}</span>
+    </div>
+    <div class="stat-row">
+      <div class="stat"><span class="k">streak</span><b>🔥 ${currentStreak(state)}</b><small>days in a row</small></div>
+      <div class="stat"><span class="k">today</span><b>${ring(dailyXp(state) / state.settings.dailyGoal, 30, 4)} ${dailyXp(state)}</b><small>of ${state.settings.dailyGoal} XP</small></div>
+      <div class="stat"><span class="k">level</span><b class="lvl">${lvl.name}</b><span class="lvl-bar"><i style="width:${lvl.progress * 100}%"></i></span><small>${lvl.next ? `${lvl.next.xp - state.xp} XP to ${lvl.next.name}` : 'top level'}</small></div>
+    </div>
+    <h2>## src</h2>
+    <div class="mods">${mods}</div>
+    ${hard.length ? `<h2>## Known bugs <small>(your hardest files)</small></h2><ul class="bugs">${hard.map(({ c, p }) => `<li><span class="err">✘ ${p.wrong}</span> ${pkgName(c.module)}/${escapeHtml(fileName(c))}</li>`).join('')}</ul>` : ''}
+    <p class="kbd"><kbd>Enter</kbd> run / next · <kbd>1</kbd>–<kbd>4</kbd> choose · <kbd>y</kbd>/<kbd>n</kbd> compiles · <kbd>?</kbd> hint</p>
+  </article>`;
+}
+
+function moduleHtml(number) {
+  const mod = course.find(m => m.number === number);
+  const m = E.mastery(mod, state);
+  const rows = mod.cards.map(c => {
+    const p = E.progressOf(state, c.id);
+    return `<li><span class="fi ${c.type === 'THEORY' ? 'md' : 'java'}">${c.type === 'THEORY' ? '≡' : 'J'}</span><span class="nm">${escapeHtml(fileName(c))}</span><small>${TYPE_LABEL[c.type]}</small>${p.box ? dots(p.box) : '<small class="new">new</small>'}</li>`;
+  }).join('');
+  return `<article class="page">
+    <p class="crumb">package ${pkgName(number)};</p>
+    <h1>${escapeHtml(mod.title)}</h1>
+    <p class="tagline">${escapeHtml(mod.subtitle)}</p>
+    <div class="cta"><button class="big-run" data-act="practice">▶ Run ${pkgName(number)}</button>
+      <button class="ghost-btn" data-act="readme">📖 Open README</button>
+      <span>${Math.round(m * 100)}% mastered · 80% earns the ✓</span></div>
+    <ul class="files">${rows}</ul>
+  </article>`;
+}
+
+function taskHtml() {
+  const card = run.queue[run.index];
+  if (card.type === 'THEORY') {
+    return `<article class="page"><p class="crumb">${pkgName(card.module)} / README.md</p><h1>${escapeHtml(card.title)}</h1>${readme(card.prompt)}</article>`;
+  }
+  let n = 0;
+  const row = (html, cls = '', attrs = '') => `<div class="row ${cls}" ${attrs}><span class="gut">${++n}</span><span class="lc">${html}</span></div>`;
+  let html = row('<span class="doc">/**</span>');
+  html += row(`<span class="doc"> * Task: <b>${TYPE_LABEL[card.type]}</b> · ${escapeHtml(card.title)}</span>`);
+  wrapText(card.prompt, 58).forEach(l => { html += row(`<span class="doc"> * ${escapeHtml(l)}</span>`); });
+  html += row('<span class="doc"> */</span>');
+
+  const first = n + 1;
+  if (card.code) {
+    card.code.split('\n').forEach((line, i) => {
+      const body = highlight(line.replace(/\t/g, '    ')) || ' ';
+      if (card.type === 'BUG' && card.bugLines.length) {
+        const st = run.bugPick === i + 1 ? 'picked' : '';
+        const res = run.phase === 'done' ? (card.bugLines.includes(i + 1) ? 'right' : run.bugPick === i + 1 ? 'wrong' : '') : '';
+        html += row(body, `tap ${st} ${res}`, `data-line="${i + 1}"`);
+      } else html += row(body);
+    });
+  }
+  if (card.type === 'OUTPUT') {
+    html += row('');
+    const cls = run.phase === 'done' ? (run.lastOk ? 'right' : 'wrong') : '';
+    html += row(`<span class="t-com">// output: </span><input class="ans ${cls}" id="ans" value="${escapeHtml(run.answer || '')}" ${run.phase === 'done' ? 'disabled' : ''} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="what does it print?">`, 'cur');
+  }
+  if (card.type === 'PARSONS') {
+    html += row('<span class="t-com">// tap the lines below in the right order</span>');
+    run.placed.forEach((it, i) => { html += row(highlight(it.text), `placed ${run.phase === 'done' ? (run.lastOk ? 'right' : 'wrong') : ''}`, `data-placed="${i}"`); });
+    if (run.phase !== 'done') html += row('<span class="caret">▍</span>', 'cur');
+  }
+  if (card.type === 'WRITE') {
+    return `<div class="code-view">${html}</div><textarea class="write" id="write" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="// write your code here…" ${run.phase === 'done' ? 'disabled' : ''}>${escapeHtml(run.written || '')}</textarea>`;
+  }
+  return `<div class="code-view" style="--first:${first}">${html}</div>`;
+}
+
+function dockHtml() {
+  if (view.kind !== 'task') return '';
+  const card = run.queue[run.index];
+  if (run.phase === 'self') {
+    return `<div class="dock-row"><span class="dock-label">Be honest with yourself:</span><button class="opt" data-act="no">✘ Not yet</button><button class="opt good" data-act="yes">✔ I got it</button></div>`;
+  }
+  if (run.phase === 'done') return '';
+  switch (card.type) {
+    case 'THEORY':
+      return `<div class="dock-row"><button class="opt" data-act="later">Show again later</button><button class="opt good" data-act="primary">✔ Got it</button></div>`;
+    case 'COMPILE':
+      return `<div class="dock-row">${[['y', '✔ Compiles'], ['n', '✘ Compile error']].map(([v, l]) => `<button class="opt ${run.answer === v ? 'sel' : ''}" data-val="${v}">${l}</button>`).join('')}</div>`;
+    case 'CHOICE':
+      return `<div class="dock-col">${card.options.map((o, i) => `<button class="opt ${run.answer === i ? 'sel' : ''}" data-val="${i}"><span class="key">${i + 1}</span><code>${escapeHtml(o)}</code></button>`).join('')}</div>`;
+    case 'PARSONS':
+      return `<div class="dock-col pool">${run.pool.map((it, i) => `<button class="opt line" data-pool="${i}"><code>${highlight(it.text.trim())}</code></button>`).join('') || '<span class="dock-label">All lines placed. Press Run.</span>'}</div>`;
+    case 'BUG':
+      return card.bugLines.length ? '<div class="dock-row"><span class="dock-label">👆 Tap the line with the bug in the editor, then Run.</span></div>' : '';
+    case 'WRITE':
+      return '<div class="dock-row"><span class="dock-label">Write it, then press Run to compare with a model solution.</span></div>';
+    default: return '';
+  }
+}
+
+function memoryHtml() {
+  const cards = E.allCards(course).map(c => ({ c, p: E.progressOf(state, c.id) }));
+  const seen = cards.filter(x => x.p.box > 0).length;
+  const notes = ['', 'trouble zone', 'warming up', 'getting there', 'almost yours', 'mastered'];
+  let right = 0, all = 0;
+  cards.forEach(({ c, p }) => { if (c.type !== 'THEORY') { right += p.correct; all += p.correct + p.wrong; } });
+  const boxes = [1, 2, 3, 4, 5].map(b => {
+    const k = cards.filter(x => x.p.box === b).length;
+    return `<div class="box-row"><span>box ${b}</span><span class="bar"><i style="width:${seen ? k / seen * 100 : 0}%"></i></span><b>${k}</b><small>${notes[b]}</small></div>`;
+  }).join('');
+  return `<article class="page"><h1>Memory.md</h1>
+    <h2>## Leitner boxes</h2>${boxes}<p class="tagline">${cards.length - seen} files you have not opened yet</p>
+    <h2>## Accuracy</h2><p class="acc">${ring(all ? right / all : 0, 48, 5)} <b>${all ? Math.round(right / all * 100) : 0}%</b> <span class="tagline">${right} right of ${all} answers</span></p>
+    <h2>## How it works</h2>
+    <p>Box 1 every session, box 2 every 2nd, box 3 every 4th, box 4 every 8th, box 5 every 16th. Right answer: one box up. Wrong: back to box 1, plus another task on the same idea later in the session.</p></article>`;
+}
+
+function settingsHtml() {
+  const s = state.settings;
+  const t = (k, label, note) => `<label class="set"><span><code>"${k}"</code>: ${label}<small>${note}</small></span><input type="checkbox" data-set="${k}" ${s[k] ? 'checked' : ''}><i></i></label>`;
+  return `<article class="page"><h1>settings.json</h1>
+    ${t('sound', 'sound', 'Short interface sounds (Kenney, CC0)')}
+    ${t('vibration', 'vibration', 'On Android phones')}
+    <label class="set"><span><code>"dailyGoal"</code>: XP per day</span><select data-goal>${[30, 50, 100, 150].map(g => `<option ${g === s.dailyGoal ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
+    <h2>## Install on your phone</h2><p>iPhone: Safari → Share → Add to Home Screen. Android: Chrome menu → Install app.</p>
+    <h2>## About</h2><p>Recall v0.3. A Java trainer I made for myself, built with AI as my teacher. Progress stays only on this device.</p>
+    <button class="ghost-btn danger" data-act="reset">Reset all progress</button></article>`;
+}
+
+// ── actions ───────────────────────────────────────────────
+
+function primaryAction() {
+  if (view.kind !== 'task') {
+    const waiting = E.countWaiting(course, state, state.session + 1);
+    if (view.kind === 'module') return { label: `▶ Run ${pkgName(view.number)}`, disabled: false };
+    return { label: '▶ Run', disabled: !waiting };
+  }
+  const card = run.queue[run.index];
+  if (run.phase === 'done') return { label: run.index + 1 < run.queue.length ? 'Next ▶' : 'Finish ▶', disabled: false };
+  if (run.phase === 'self') return { label: '▶ Run', disabled: true };
+  if (card.type === 'THEORY') return { label: '✔ Got it', disabled: false };
+  if (card.type === 'WRITE') return { label: '▶ Run', disabled: false };
+  const ready = card.type === 'OUTPUT' ? !!(run.answer || '').trim()
+    : card.type === 'BUG' ? (card.bugLines.length ? run.bugPick != null : true)
+      : card.type === 'PARSONS' ? run.pool.length === 0 : run.answer != null;
+  return { label: '▶ Run', disabled: !ready };
+}
+
+function bind() {
+  $$('[data-act]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); act(el.dataset.act, el); }));
+  $$('[data-tab]').forEach(el => el.addEventListener('click', () => openFromTab(el.dataset.tab)));
+  $$('[data-close]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); closeTab(el.dataset.close); }));
+  $$('[data-module]').forEach(el => el.addEventListener('click', () => {
+    const n = +el.dataset.module;
+    if (expanded.has(n) && view.kind === 'module' && view.number === n) expanded.delete(n); else expanded.add(n);
+    sound.tap();
+    showModule(n);
+  }));
+  $$('[data-card]').forEach(el => el.addEventListener('click', () => { sound.tap(); startSession(null, el.dataset.card); }));
+  $$('[data-val]').forEach(el => el.addEventListener('click', () => {
+    const card = run.queue[run.index];
+    run.answer = card.type === 'CHOICE' ? +el.dataset.val : el.dataset.val;
+    sound.select();
+    render();
+  }));
+  $$('.row.tap').forEach(el => el.addEventListener('click', () => {
+    if (run.phase !== 'ask') return;
+    run.bugPick = +el.dataset.line;
+    sound.select();
+    render();
+  }));
+  $$('[data-pool]').forEach(el => el.addEventListener('click', () => {
+    run.placed.push(run.pool.splice(+el.dataset.pool, 1)[0]); sound.select(); render();
+  }));
+  $$('[data-placed]').forEach(el => el.addEventListener('click', () => {
+    if (run.phase !== 'ask') return;
+    run.pool.push(run.placed.splice(+el.dataset.placed, 1)[0]); sound.tap(); render();
+  }));
+  const ans = $('#ans');
+  if (ans) {
+    ans.addEventListener('input', () => {
+      run.answer = ans.value;
+      const b = $('[data-act="primary"]'); if (b) b.disabled = !ans.value.trim();
+    });
+    ans.addEventListener('keydown', e => { if (e.key === 'Enter' && ans.value.trim()) { e.preventDefault(); act('primary'); } });
+    if (run.phase === 'ask' && matchMedia('(min-width: 761px)').matches) setTimeout(() => ans.focus({ preventScroll: true }), 50);
+  }
+  const w = $('#write');
+  if (w) {
+    w.addEventListener('input', () => { run.written = w.value; });
+    w.addEventListener('keydown', e => {
+      if (e.key === 'Tab') { e.preventDefault(); const s = w.selectionStart; w.setRangeText('    ', s, w.selectionEnd, 'end'); run.written = w.value; }
+    });
+  }
+  $$('[data-set]').forEach(i => i.addEventListener('change', () => { state.settings[i.dataset.set] = i.checked; setSound(state.settings.sound); save(); sound.tap(); }));
+  $('[data-goal]')?.addEventListener('change', e => { state.settings.dailyGoal = +e.target.value; save(); render(); });
+}
+
+function act(name) {
+  switch (name) {
+    case 'tree': treeOpen = !treeOpen; render(); break;
+    case 'home': treeOpen = false; showWelcome(); break;
+    case 'start': sound.tap(); startSession(null); break;
+    case 'practice': sound.tap(); startSession(view.number); break;
+    case 'readme': {
+      const mod = course.find(m => m.number === view.number);
+      const th = mod.cards.find(c => c.type === 'THEORY');
+      if (th) { view = { kind: 'theory', card: th }; openTab('theory', `${pkgName(mod.number)}/README.md`, 'md'); render(); }
+      break;
+    }
+    case 'memory': treeOpen = false; view = { kind: 'memory' }; openTab('memory', 'Memory.md', 'md'); render(); break;
+    case 'settings': treeOpen = false; view = { kind: 'settings' }; openTab('settings', 'settings.json', 'cfg'); render(); break;
+    case 'reset':
+      if (confirm('Delete all progress on this device? This cannot be undone.')) { state = resetState(); showWelcome(); }
+      break;
+    case 'hint': showHint(); break;
+    case 'why': {
+      const card = run.queue[run.index];
+      log(`<div class="why"><b>why</b>${escapeHtml(card.explain)}</div>`);
+      break;
+    }
+    case 'theory': {
+      const card = run.queue[run.index];
+      const th = course.find(m => m.number === card.module).cards.find(c => c.type === 'THEORY');
+      if (th) log(`<div class="why theory"><b>${pkgName(card.module)}/README.md</b>${readme(th.prompt)}</div>`);
+      break;
+    }
+    case 'later': submit(false); break;
+    case 'yes': finishSelfCheck(true); break;
+    case 'no': finishSelfCheck(false); break;
+    case 'primary': primary(); break;
+    default: break;
+  }
+}
+
+function primary() {
+  if (view.kind !== 'task') {
+    if (view.kind === 'module') startSession(view.number); else startSession(null);
+    return;
+  }
+  const card = run.queue[run.index];
+  if (run.phase === 'done') { sound.tap(); next(); return; }
+  if (run.phase !== 'ask' || primaryAction().disabled) return;
+  if (card.type === 'THEORY') { submit(true); return; }
+  if (card.type === 'WRITE' || (card.type === 'BUG' && !card.bugLines.length)) { startSelfCheck(card); return; }
+  const answer = card.type === 'BUG' ? run.bugPick : card.type === 'PARSONS' ? run.placed.map(i => i.text) : run.answer;
+  submit(E.check(card, answer));
+}
+
+function openFromTab(key) {
+  if (key === 'welcome') showWelcome();
+  else if (key === 'task' && run) { view = { kind: 'task' }; render(); }
+  else if (key.startsWith('mod')) showModule(+key.slice(3));
+  else if (key === 'memory' || key === 'settings') act(key);
+  else if (key === 'report' && view.kind !== 'report') { /* report is shown once */ }
+  else render();
+}
+
+function closeTab(key) {
+  tabs = tabs.filter(t => t.key !== key);
+  if (activeKey() === key) showWelcome(); else render();
+}
+
+function showWelcome() { view = { kind: 'welcome' }; render(); }
+function showModule(n) { treeOpen = false; view = { kind: 'module', number: n }; openTab(`mod${n}`, `${pkgName(n)}/`, 'cfg'); render(); }
+
+function showHint() {
+  const card = run.queue[run.index];
+  if (run.hintsUsed >= card.hints.length) return;
+  log(`<span class="hint">💡 hint ${run.hintsUsed + 1}/${card.hints.length}:</span> ${escapeHtml(card.hints[run.hintsUsed])}`);
+  run.hintsUsed++;
+  sound.hint();
+  render();
+}
+const hintsLeft = () => (run && view.kind === 'task') ? run.queue[run.index].hints.length - run.hintsUsed : 0;
+
+// ── session ───────────────────────────────────────────────
+
+function startSession(moduleNumber, onlyCardId = null) {
+  const session = state.session + 1;
+  let queue;
+  if (onlyCardId) queue = [E.allCards(course).find(c => c.id === onlyCardId)];
+  else queue = E.buildQueue(course, state, session, moduleNumber);
+  if (!queue.length || !queue[0]) { log('<span class="muted">Nothing to run right now: all files are fresh in your memory.</span>'); render(); return; }
+  state.session = session;
+  treeOpen = false;
+  run = {
+    queue, index: 0, session, right: 0, answered: 0, xp: 0, retried: new Set(), used: new Set(queue.map(c => c.id)),
+    masteredBefore: course.filter(m => E.mastery(m, state) >= E.UNLOCK).map(m => m.number), levelBefore: E.levelFor(state.xp).index,
+  };
+  save();
+  loadCard();
+}
+
+function loadCard() {
+  const card = run.queue[run.index];
+  Object.assign(run, { phase: 'ask', answer: null, bugPick: null, hintsUsed: 0, lastOk: null, written: '' });
+  if (card.type === 'PARSONS') { run.pool = shuffle(card.parsonsLines.map((text, i) => ({ text, i }))); run.placed = []; }
+  view = { kind: 'task' };
+  openTab('task', fileName(card), card.type === 'THEORY' ? 'md' : 'java');
+  clearConsole();
+  log(`<span class="muted">$ java ${pkgName(card.module)}.${escapeHtml(fileName(card).replace(/\.(java|md)$/, ''))}</span>`);
+  log(`<span class="muted">${card.type === 'THEORY' ? 'Read the README, then press ✔ Got it.' : hintText(card)}</span>`);
+  render();
+  $('.editor')?.scrollTo(0, 0);
+}
+
+function hintText(card) {
+  return {
+    OUTPUT: 'Trace the code in your head. Type the output, press Enter.',
+    COMPILE: 'Will javac accept this? Choose below, then Run.',
+    CHOICE: 'Choose one option below, then Run.',
+    BUG: card.bugLines.length ? 'Tap the line with the bug, then Run.' : 'Find the bug, then Run to compare.',
+    PARSONS: 'Tap the lines in order. Tap a placed line to take it back.',
+    WRITE: 'Write the code in the editor. Run shows a model solution to compare.',
+  }[card.type];
+}
+
+function startSelfCheck(card) {
+  run.phase = 'self';
+  const code = card.type === 'WRITE' ? card.solution : card.fix;
+  log(`<span class="info">» model solution</span>`);
+  log(`<pre class="out-code">${code.split('\n').map(l => highlight(l) || ' ').join('\n')}</pre>`);
+  if (card.checks.length) card.checks.forEach(c => log(`<span class="check">▸ ${escapeHtml(c)}</span>`));
+  if (card.explain) log(`<div class="why"><b>why</b>${escapeHtml(card.explain)}</div>`);
+  sound.tap();
+  render();
+}
+
+function finishSelfCheck(ok) { submit(ok, true); }
+
+function submit(ok, selfChecked = false) {
+  const card = run.queue[run.index];
+  const move = E.grade(state, card, ok, run.session);
+  const gained = E.xpFor(card, ok, run.hintsUsed);
+  if (gained) addXp(state, gained);
+  run.xp += gained;
+  run.lastOk = ok;
+  if (card.type !== 'THEORY') { run.answered++; if (ok) run.right++; }
+
+  if (card.type === 'THEORY') { save(); sound.tap(); next(); return; }
+  run.phase = 'done';
+
+  const ms = (0.2 + Math.random() * 0.6).toFixed(1);
+  if (ok) {
+    sound.correct(); buzz(15);
+    log(`<span class="ok big">✔ BUILD SUCCESSFUL</span> <span class="muted">in ${ms}s</span> <span class="xp-pill">+${gained} XP</span>`);
+  } else {
+    sound.wrong(); buzz([30, 40, 30]);
+    log(`<span class="err big">✘ BUILD FAILED</span>`);
+    if (!selfChecked) log(`<span class="err">${failText(card)}</span>`);
+    if (card.type === 'BUG' && card.fix) log(`<pre class="out-code">${card.fix.split('\n').map(l => highlight(l) || ' ').join('\n')}</pre>`);
+    if (card.type === 'PARSONS') log(`<pre class="out-code">${card.parsonsLines.map(l => highlight(l) || ' ').join('\n')}</pre>`);
+    if (card.explain && !selfChecked) log(`<div class="why"><b>why</b>${escapeHtml(card.explain)}</div>`);
+    const linked = E.sendLinkedBack(course, state, card, run.session);
+    if (linked) log(`<span class="info">↺ older file ${pkgName(linked.module)}/${escapeHtml(fileName(linked))} goes back to box 1</span>`);
+    if (!run.retried.has(card.id)) {
+      run.retried.add(card.id);
+      const sib = E.findSibling(course, state, card, run.used);
+      if (sib) { run.used.add(sib.id); run.queue.splice(run.index + 1, 0, sib); log('<span class="info">↻ another task on this idea is next</span>'); }
+      run.queue.push(card); // and this one comes back at the end of the session
+    }
+  }
+  if (ok && card.type === 'BUG' && card.fix) log(`<pre class="out-code">${card.fix.split('\n').map(l => highlight(l) || ' ').join('\n')}</pre>`);
+  const when = move.to <= 1 ? 'next session' : `in ${E.interval(move.to)} sessions`;
+  log(`<span class="muted">box ${move.from === 0 ? 'new' : move.from} → ${move.to}</span> ${dots(move.to)} <span class="muted">· back ${when}</span>`);
+  save();
+  render();
+  if (ok) { const x = $('.xp-count'); x?.classList.add('bump'); }
+}
+
+function failText(card) {
+  switch (card.type) {
+    case 'OUTPUT': return `expected output: ${escapeHtml(card.answer)}   ·   yours: ${escapeHtml((run.answer || '').trim())}`;
+    case 'COMPILE': return card.compilesBool ? 'It compiles fine.' : 'error: this code does not compile.';
+    case 'CHOICE': return `expected: ${escapeHtml(card.options[card.correctIndex])}`;
+    case 'BUG': return `the bug is on line ${card.bugLines.join(' / ')} of the code`;
+    case 'PARSONS': return 'wrong order. The right one:';
+    default: return '';
+  }
 }
 
 function next() {
   run.index++;
-  if (run.index >= run.queue.length) finishSession();
-  else renderCard();
+  if (run.index >= run.queue.length) finishSession(); else loadCard();
 }
-
-// ── End of session ────────────────────────────────────────
 
 function finishSession() {
-  if (!run) { renderHome(); return; }
   const r = run;
   const grew = r.answered > 0 ? touchStreak(state) : false;
-  const newlyMastered = course.filter(m => E.mastery(m, state) >= E.UNLOCK && !r.masteredBefore.includes(m.number));
-  newlyMastered.forEach(m => { if (!state.badges.includes(m.number)) state.badges.push(m.number); });
+  const newly = course.filter(m => E.mastery(m, state) >= E.UNLOCK && !r.masteredBefore.includes(m.number));
+  newly.forEach(m => { if (!state.badges.includes(m.number)) state.badges.push(m.number); });
   const lvl = E.levelFor(state.xp);
-  save();
-
-  const acc = r.answered ? r.right / r.answered : 0;
   const levelUp = lvl.index > r.levelBefore;
-  const badges = newlyMastered.map(m => `<div class="badge-pop">🏅 <b>${escapeHtml(m.title)}</b> mastered</div>`).join('');
-
-  app.innerHTML = `<div class="screen summary">
-    <canvas class="confetti"></canvas>
-    <p class="eyebrow">session ${r.session} complete</p>
-    <div class="big-xp">+<span data-count="${r.xp}">0</span> XP</div>
-    <div class="summary-grid">
-      <div class="tile">${ring(acc, 72, 7)}<b>${Math.round(acc * 100)}%</b><small>${r.right} of ${r.answered} right</small></div>
-      <div class="tile"><span class="flame big ${grew ? 'grow' : ''}">🔥</span><b>${currentStreak(state)}</b><small>day streak</small></div>
-      <div class="tile"><span class="lvl-name">${lvl.name}</span><div class="lvl-bar wide"><div style="width:${Math.round(lvl.progress * 100)}%"></div></div>
-        <small>${lvl.next ? `${lvl.next.xp - state.xp} XP to ${lvl.next.name}` : 'top level'}</small></div>
-    </div>
-    ${levelUp ? `<div class="badge-pop level">⬆ Level up: <b>${lvl.name}</b></div>` : ''}
-    ${badges}
-    <p class="muted center">${r.answered && r.right < r.answered ? 'Mistakes are not failures here: those cards simply come back sooner.' : 'Every card you answered moved up a box.'}</p>
-    <button class="primary big" data-act="home">Continue</button>
-  </div>`;
+  save();
+  const acc = r.answered ? r.right / r.answered : 0;
   run = null;
-
+  tabs = tabs.filter(t => t.key !== 'task');
+  openTab('report', 'BuildReport.md', 'md');
+  view = {
+    kind: 'report', html: `<article class="page report">
+    <p class="crumb">session ${r.session}</p>
+    <h1 class="${acc >= 0.8 ? 'ok' : ''}">${r.answered ? (acc >= 0.8 ? 'BUILD SUCCESSFUL' : 'BUILD FINISHED') : 'SESSION CLOSED'}</h1>
+    <div class="big-xp">+<span data-count="${r.xp}">0</span> XP</div>
+    <div class="stat-row">
+      <div class="stat"><span class="k">tests passed</span><b>${ring(acc, 34, 4)} ${r.right}/${r.answered}</b><small>${Math.round(acc * 100)}% accuracy</small></div>
+      <div class="stat"><span class="k">streak</span><b class="${grew ? 'grow' : ''}">🔥 ${currentStreak(state)}</b><small>${grew ? 'streak +1 today' : 'days in a row'}</small></div>
+      <div class="stat"><span class="k">level</span><b class="lvl">${lvl.name}</b><span class="lvl-bar"><i style="width:${lvl.progress * 100}%"></i></span><small>${lvl.next ? `${lvl.next.xp - state.xp} XP to ${lvl.next.name}` : 'top level'}</small></div>
+    </div>
+    ${levelUp ? `<div class="banner">⬆ Promoted to <b>${lvl.name}</b></div>` : ''}
+    ${newly.map(m => `<div class="banner ok">✓ package <b>${pkgName(m.number)}</b> mastered</div>`).join('')}
+    <p class="tagline">${r.answered && r.right < r.answered ? 'Failed files are not failures: they simply come back sooner.' : 'Every file you ran moved up a box.'}</p>
+    <div class="cta"><button class="big-run" data-act="home">Continue ▶</button></div>
+  </article>`,
+  };
+  clearConsole();
+  log(`<span class="ok">Process finished with exit code 0</span>`);
+  render();
   if (levelUp) sound.levelup(); else sound.complete();
   buzz([20, 60, 20]);
-  countUp($('[data-count]'));
-  if (acc >= 0.8 || newlyMastered.length || levelUp) confetti($('.confetti'));
-  $('[data-act="home"]').addEventListener('click', () => { sound.tap(); renderHome(); });
+  const el = $('[data-count]');
+  if (el) {
+    const target = +el.dataset.count, t0 = performance.now();
+    const step = t => { const k = Math.min(1, (t - t0) / 900); el.textContent = Math.round(target * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
 }
 
-function countUp(el) {
-  const target = +el.dataset.count, start = performance.now();
-  const step = t => {
-    const k = Math.min(1, (t - start) / 900);
-    el.textContent = Math.round(target * (1 - Math.pow(1 - k, 3)));
-    if (k < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-
-function confetti(canvas) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const ctx = canvas.getContext('2d');
-  const W = canvas.width = canvas.offsetWidth * devicePixelRatio;
-  const H = canvas.height = canvas.offsetHeight * devicePixelRatio;
-  const colors = ['#0ABAB5', '#A6E22E', '#7FE0DC', '#E0E8E6'];
-  const parts = Array.from({ length: 90 }, () => ({
-    x: W / 2, y: H * 0.3, vx: (Math.random() - 0.5) * 18 * devicePixelRatio, vy: (-Math.random() * 16 - 4) * devicePixelRatio,
-    s: (3 + Math.random() * 4) * devicePixelRatio, c: colors[Math.floor(Math.random() * colors.length)], r: Math.random() * 6,
-  }));
-  const start = performance.now();
-  const frame = t => {
-    ctx.clearRect(0, 0, W, H);
-    parts.forEach(p => {
-      p.vy += 0.5 * devicePixelRatio; p.x += p.vx; p.y += p.vy; p.vx *= 0.98; p.r += 0.2;
-      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
-      ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore();
-    });
-    if (t - start < 1800) requestAnimationFrame(frame); else ctx.clearRect(0, 0, W, H);
-  };
-  requestAnimationFrame(frame);
-}
-
-// ── Memory & settings ─────────────────────────────────────
-
-function renderMemory() {
-  const cards = E.allCards(course);
-  const progress = cards.map(c => ({ c, p: E.progressOf(state, c.id) }));
-  const seen = progress.filter(x => x.p.box > 0).length;
-  const notes = ['', 'trouble zone', 'warming up', 'getting there', 'almost yours', 'mastered'];
-  const boxes = [1, 2, 3, 4, 5].map(b => {
-    const n = progress.filter(x => x.p.box === b).length;
-    return `<div class="box-row"><span>box ${b}</span><div class="bar"><div style="width:${seen ? (n / seen) * 100 : 0}%"></div></div><b>${n}</b><small>${notes[b]}</small></div>`;
-  }).join('');
-  let right = 0, all = 0;
-  progress.forEach(({ c, p }) => { if (c.type !== 'THEORY') { right += p.correct; all += p.correct + p.wrong; } });
-  const hardest = progress.filter(x => x.p.wrong > 0).sort((a, b) => b.p.wrong - a.p.wrong).slice(0, 5)
-    .map(({ c, p }) => `<li><span class="wrong-n">✕ ${p.wrong}</span>${escapeHtml(c.title)}<small>M${c.module}</small></li>`).join('');
-
-  app.innerHTML = `<div class="screen memory">
-    <header class="sub-head plain"><span>My memory</span></header>
-    <div class="card static"><h3>Leitner boxes</h3>${boxes}<p class="muted">${cards.length - seen} cards you have not met yet</p></div>
-    <div class="card static acc">${ring(all ? right / all : 0, 72, 7)}<div><b>${all ? Math.round((right / all) * 100) : 0}% accuracy</b><small>${right} right of ${all} answers</small></div></div>
-    <div class="card static"><h3>Hardest cards</h3>${hardest ? `<ul class="hard">${hardest}</ul>` : '<p class="muted">No mistakes yet.</p>'}</div>
-    ${nav('memory')}
-  </div>`;
-  bindNav();
-}
-
-function renderSettings() {
-  const s = state.settings;
-  const toggle = (key, label, note) => `<label class="toggle"><span><b>${label}</b><small>${note}</small></span>
-    <input type="checkbox" data-set="${key}" ${s[key] ? 'checked' : ''}><i></i></label>`;
-  app.innerHTML = `<div class="screen settings">
-    <header class="sub-head plain"><span>Settings</span></header>
-    <div class="card static">
-      ${toggle('sound', 'Sound', 'Soft tones for right and wrong answers')}
-      ${toggle('vibration', 'Vibration', 'On Android phones')}
-      <label class="select"><span><b>Daily goal</b><small>XP per day</small></span>
-        <select data-goal>${[30, 50, 100, 150].map(g => `<option ${g === s.dailyGoal ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
-    </div>
-    <div class="card static">
-      <h3>Install on your phone</h3>
-      <p class="muted">iPhone: open in Safari → Share → Add to Home Screen.<br>Android: Chrome menu → Install app.</p>
-    </div>
-    <div class="card static">
-      <h3>About</h3>
-      <p class="muted">Recall v0.2. A Java trainer I made for myself, built with AI as my teacher. Your progress stays only on this device.</p>
-      <button class="ghost danger" data-act="reset">Reset all progress</button>
-    </div>
-    ${nav('settings')}
-  </div>`;
-  $$('[data-set]').forEach(i => i.addEventListener('change', () => {
-    s[i.dataset.set] = i.checked;
-    setSound(s.sound);
-    save();
-    sound.tap();
-  }));
-  $('[data-goal]').addEventListener('change', e => { s.dailyGoal = +e.target.value; save(); });
-  $('[data-act="reset"]').addEventListener('click', () => {
-    if (confirm('Delete all progress on this device? This cannot be undone.')) { state = resetState(); renderHome(); }
-  });
-  bindNav();
-}
-
-// ── Keyboard shortcuts (laptop) ───────────────────────────
+// ── keyboard ──────────────────────────────────────────────
 
 document.addEventListener('keydown', e => {
-  if (!run || e.target.matches('textarea, input')) return;
-  const sheetBtn = $('.sheet.open [data-act="next"]');
-  if (e.key === 'Enter') {
-    if (sheetBtn) { e.preventDefault(); sheetBtn.click(); return; }
-    const btn = $('[data-act="check"]');
-    if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
-  }
-  const letters = { y: 0, n: 1, a: 0, b: 1, c: 2, d: 3 };
-  if (e.key in letters) $$('.choice')[letters[e.key]]?.click();
+  if (e.target.matches('textarea, input, select')) return;
+  if (e.key === 'Enter') { e.preventDefault(); act('primary'); return; }
+  if (!run || view.kind !== 'task' || run.phase !== 'ask') return;
+  const card = run.queue[run.index];
+  if (e.key === '?') { showHint(); return; }
+  if (card.type === 'CHOICE' && /^[1-4]$/.test(e.key) && +e.key <= card.options.length) { run.answer = +e.key - 1; sound.select(); render(); }
+  if (card.type === 'COMPILE' && (e.key === 'y' || e.key === 'n')) { run.answer = e.key; sound.select(); render(); }
 });
 
-// ── Start ─────────────────────────────────────────────────
+// ── start ─────────────────────────────────────────────────
 
 async function init() {
   setSound(state.settings.sound);
   try {
     course = await loadCourse();
-    renderHome();
+    log('<span class="muted">Recall v0.3 · course loaded: ' + course.length + ' packages, ' + E.allCards(course).length + ' files</span>');
+    render();
   } catch (err) {
-    app.innerHTML = `<div class="screen"><p class="muted">Could not load the course. ${escapeHtml(String(err))}</p></div>`;
+    app.innerHTML = `<p style="padding:20px">Could not load the course. ${escapeHtml(String(err))}</p>`;
   }
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('sw.js').catch(() => { /* offline mode is optional */ });
-  }
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
 }
 
 init();

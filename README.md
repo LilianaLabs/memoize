@@ -13,6 +13,7 @@ Built with AI as my teacher and pair programmer.
 
 ## Use it
 
+- **Looks like an IDE:** project tree = course, files = tasks, the Run console gives feedback.
 - **Phone:** open the GitHub Pages link and choose *Add to Home Screen*. Works offline.
 - **Laptop:** double-click `Recall.command`. It opens Recall in the browser.
 - **Terminal version (Java):** double-click `Recall Console.command`, or run `./run.sh`.

@@ -1,5 +1,5 @@
-// Keeps Recall working offline. Shows the saved copy at once, then quietly refreshes it.
-const CACHE = 'recall-v3';
+// Keeps Recall working offline: always tries the fresh version first, falls back to the saved copy.
+const CACHE = 'recall-v4';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/content.js', 'js/engine.js', 'js/store.js', 'js/sound.js', 'js/highlight.js',
@@ -20,12 +20,8 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(caches.open(CACHE).then(async cache => {
-    const cached = await cache.match(e.request);
-    const fresh = fetch(e.request).then(res => {
-      if (res.ok) cache.put(e.request, res.clone());
-      return res;
-    }).catch(() => cached);
-    return cached || fresh;
-  }));
+  // Fresh first, so updates show up at once. The saved copy is used only when offline.
+  e.respondWith(caches.open(CACHE).then(cache => fetch(e.request, { cache: 'no-cache' })
+    .then(res => { if (res.ok) cache.put(e.request, res.clone()); return res; })
+    .catch(() => cache.match(e.request))));
 });
