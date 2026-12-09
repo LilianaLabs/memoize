@@ -142,9 +142,9 @@
 
 @media (max-width: 760px) {
   .hero { padding: 20px 18px 24px; border-radius: 22px; }
-  .sticker { width: 86px; height: 86px; right: 12px; top: 12px; }
+  .sticker { width: 70px; height: 70px; right: 10px; top: 10px; }
   .hero-pills .pill.solid { display: none; }
-  .mega { font-size: clamp(38px, 12.5vw, 54px) !important; margin: 26px 0 6px !important; }
+  .mega { font-size: clamp(38px, 12.5vw, 54px) !important; margin: 44px 0 6px !important; }
   .hero-sub { margin-bottom: 18px; font-size: 17px; }
   .big-run { padding: 13px 20px; font-size: 14px; }
   .bento { grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; }
