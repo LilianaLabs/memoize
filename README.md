@@ -1,5 +1,7 @@
 # Recall
 
+[![Check course](https://github.com/LilianaLabs/recall/actions/workflows/check-course.yml/badge.svg)](https://github.com/LilianaLabs/recall/actions/workflows/check-course.yml)
+
 A Java trainer I made for myself, because the courses I tried felt slow and paywalled,
 and I needed practice, not just theory.
 
@@ -31,6 +33,18 @@ src/recall/           the Java console version
   data/               ContentLoader, Storage
   ui/                 ConsoleUI (colors, frames, code highlighting)
   app/                Main, StudySession, Screens, Stats
+```
+
+## Quality checks
+
+`tools/ContentCheck.java` re-solves the whole course: it compiles and runs every
+"trace the output" task and compares the output with the answer, checks every
+"will it compile" claim with javac, compiles every model solution and every
+"build the code" order, and checks ids, links, options and bug lines.
+GitHub Actions runs it on every push.
+
+```bash
+java tools/ContentCheck.java
 ```
 
 ## Modules

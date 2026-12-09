@@ -37,6 +37,9 @@ explain: next() остановится на пробеле и вернёт то�
 @END
 
 @OUTPUT scn-out1
+input:
+25
+Anna
 title: The empty name
 prompt: The user types 25, presses Enter, types Anna, presses Enter. What will this print?
 code:
@@ -66,6 +69,7 @@ explain: Не скомпилируется: "cannot find symbol: class Scanner".
 @END
 
 @OUTPUT scn-out2
+input: New York
 title: Only the first word
 prompt: The user types: New York and presses Enter. What will this print?
 code:

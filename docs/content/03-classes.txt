@@ -35,6 +35,11 @@ explain: Два раза new — значит два разных объекта
 @END
 
 @OUTPUT cls-out2
+setup:
+class Dog {
+    String name;
+}
+// in main:
 title: The copy that is not a copy
 code:
 Dog a = new Dog();

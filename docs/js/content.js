@@ -3,7 +3,7 @@
 // "key: value" is one line, "key:" alone starts a block of lines.
 
 const KEYS = new Set(['title', 'text', 'prompt', 'code', 'answer', 'compiles', 'option', 'correct', 'hint',
-  'explain', 'fix', 'solution', 'check', 'link', 'line', 'lines', 'skill']);
+  'explain', 'fix', 'solution', 'check', 'link', 'line', 'lines', 'skill', 'input', 'setup']);
 const KEY_LINE = /^([a-z]+):\s?(.*)$/;
 const LISTS = { option: 'options', hint: 'hints', check: 'checks' };
 
