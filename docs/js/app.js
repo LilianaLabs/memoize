@@ -143,7 +143,7 @@ function activeKey() {
 
 function openTab(key, label, icon) {
   if (!tabs.find(t => t.key === key)) tabs.push({ key, label, icon });
-  else tabs.find(t => t.key === key).label = label;
+  else Object.assign(tabs.find(t => t.key === key), { label, icon });
   if (tabs.length > 5) tabs.splice(1, 1);
 }
 
@@ -256,7 +256,7 @@ function taskHtml() {
   const row = (html, cls = '', attrs = '') => `<div class="row ${cls}" ${attrs}><span class="gut">${++n}</span><span class="lc">${html}</span></div>`;
   let html = row('<span class="doc">/**</span>');
   html += row(`<span class="doc"> * Task: <b>${TYPE_LABEL[card.type]}</b> · ${escapeHtml(card.title)}</span>`);
-  wrapText(card.prompt, 58).forEach(l => { html += row(`<span class="doc"> * ${escapeHtml(l)}</span>`); });
+  wrapText(card.prompt, window.innerWidth < 761 ? 34 : 58).forEach(l => { html += row(`<span class="doc"> * ${escapeHtml(l)}</span>`); });
   html += row('<span class="doc"> */</span>');
 
   const first = n + 1;
@@ -292,7 +292,18 @@ function dockHtml() {
   if (run.phase === 'self') {
     return `<div class="dock-row"><span class="dock-label">Be honest with yourself:</span><button class="opt" data-act="no">✘ Not yet</button><button class="opt good" data-act="yes">✔ I got it</button></div>`;
   }
-  if (run.phase === 'done') return '';
+  if (run.phase === 'done') {
+    // keep the options on screen after the answer: the right one green, your wrong pick red
+    if (card.type === 'CHOICE' || card.type === 'COMPILE') {
+      const right = card.type === 'CHOICE' ? card.correctIndex : (card.compilesBool ? 'y' : 'n');
+      const opts = card.type === 'CHOICE'
+        ? card.options.map((o, i) => [i, `<span class="key">${i + 1}</span><code>${escapeHtml(o)}</code>`])
+        : [['y', '✔ Compiles'], ['n', '✘ Compile error']];
+      const cls = v => (v === right ? 'right' : v === run.answer ? 'wrong' : 'faded');
+      return `<div class="${card.type === 'CHOICE' ? 'dock-col' : 'dock-row'}">${opts.map(([v, html]) => `<div class="opt ${cls(v)}">${html}</div>`).join('')}</div>`;
+    }
+    return '';
+  }
   switch (card.type) {
     case 'THEORY':
       return `<div class="dock-row"><button class="opt" data-act="later">Show again later</button><button class="opt good" data-act="primary">✔ Got it</button></div>`;

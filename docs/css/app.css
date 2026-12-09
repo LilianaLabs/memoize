@@ -200,6 +200,9 @@ kbd { background: var(--panel-2); border: 1px solid var(--line); border-bottom-w
 .opt:active { transform: translateY(1px); box-shadow: none; }
 .opt.sel { border-color: var(--tiffany); background: var(--tiffany-soft); box-shadow: 0 2px 0 #067a76; }
 .opt.good { border-color: rgba(166, 226, 46, .5); color: var(--lime); }
+.opt.right { border-color: var(--lime); background: var(--lime-soft); box-shadow: 0 2px 0 #5d8a14; }
+.opt.wrong { border-color: var(--rose); background: var(--rose-soft); box-shadow: 0 2px 0 #a33c4b; }
+.opt.faded { opacity: .45; }
 .opt .key { flex: none; width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center; font: 700 11px var(--mono); background: var(--bg); color: var(--muted); }
 .opt.sel .key { color: var(--tiffany); }
 .opt code { white-space: pre-wrap; font-size: 12.5px; }
