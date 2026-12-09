@@ -269,7 +269,7 @@ function bindCard(card) {
     if (run.hintsUsed >= card.hints.length) return;
     const text = card.hints[run.hintsUsed];
     run.hintsUsed++;
-    sound.tap();
+    sound.hint();
     $('.hints').insertAdjacentHTML('beforeend', `<div class="hint pop"><b>Hint ${run.hintsUsed}</b>${escapeHtml(text)}</div>`);
     const left = card.hints.length - run.hintsUsed;
     e.currentTarget.innerHTML = left ? `💡 Hint <small>${left}</small>` : '💡 No more hints';
@@ -287,7 +287,7 @@ function bindCard(card) {
     $$('.choice').forEach(btn => btn.addEventListener('click', () => {
       $$('.choice').forEach(b => b.classList.remove('selected'));
       btn.classList.add('selected');
-      sound.tap();
+      sound.select();
       setAnswer(card.type === 'CHOICE' ? +btn.dataset.val : btn.dataset.val);
     }));
   }
@@ -295,7 +295,7 @@ function bindCard(card) {
     $$('.code-row.tappable').forEach(row => row.addEventListener('click', () => {
       $$('.code-row.tappable').forEach(r => r.classList.remove('selected'));
       row.classList.add('selected');
-      sound.tap();
+      sound.select();
       setAnswer(+row.dataset.line);
     }));
   }
@@ -467,7 +467,7 @@ function finishSession() {
   </div>`;
   run = null;
 
-  sound.complete();
+  if (levelUp) sound.levelup(); else sound.complete();
   buzz([20, 60, 20]);
   countUp($('[data-count]'));
   if (acc >= 0.8 || newlyMastered.length || levelUp) confetti($('.confetti'));
