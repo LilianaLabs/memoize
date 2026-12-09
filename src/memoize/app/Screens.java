@@ -25,8 +25,7 @@ public final class Screens {
 
     /** Modules that are planned but not written yet. */
     private static final String[] COMING_SOON = {
-            "Overloading", "Inheritance: extends & super", "Overriding & polymorphism",
-            "Abstract classes", "Interfaces", "Exceptions", "Enum"
+            "Programmer thinking: real word problems"
     };
 
     public static void splash() {

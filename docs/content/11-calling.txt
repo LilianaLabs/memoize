@@ -1,4 +1,4 @@
-MODULE 7 | Calling another class | How classes talk to each other
+MODULE 11 | Calling another class | How classes talk to each other | calling
 
 @THEORY call-theory
 title: How classes talk to each other

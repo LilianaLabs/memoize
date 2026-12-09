@@ -177,7 +177,7 @@ public class ContentCheck {
             }
             StringBuilder src = new StringBuilder("import java.util.Scanner;\n\n");
             for (String d : decls) src.append(d.replaceFirst("^public ((abstract |final )?(class|interface|enum) )", "$1")).append('\n');
-            src.append("\npublic class Main {\n    public static void main(String[] args) throws Exception {\n");
+            src.append("\npublic class Main {\n    public static void main(String[] args) {\n");
             for (String b : body) src.append("        ").append(b).append('\n');
             src.append("    }\n}\n");
             files.put("Main.java", src.toString());

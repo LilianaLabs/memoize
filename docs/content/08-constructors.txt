@@ -1,4 +1,4 @@
-MODULE 4 | Constructors & this | How an object is born
+MODULE 8 | Constructors & this | How an object is born | constructors
 
 @THEORY ctor-theory
 title: How an object is born
@@ -17,6 +17,7 @@ Without this, a parameter with the same name HIDES the field.
 If your teacher bans this, use different names: Student(String n) { name = n; }
 
 this(...) on the FIRST line calls another constructor of the same class.
+(Java 25 relaxed this rule a little, but exams and almost all real code still put this(...) and super(...) first.)
 
 RU: конструктор — рождение объекта. Имя как у класса, без типа возврата. this.name — поле, name — параметр.
 @END

@@ -1,0 +1,208 @@
+MODULE 18 | Exceptions | What to do when things go wrong | exceptions
+
+@THEORY exc-theory
+title: What to do when things go wrong
+text:
+An exception is an error that happens while the program runs: dividing by zero, a wrong number format, an index outside an array.
+Without handling, the program crashes. With try / catch it reacts instead:
+
+    try {
+        int n = Integer.parseInt(input);
+    } catch (NumberFormatException e) {
+        System.out.println("not a number");
+    } finally {
+        System.out.println("always runs");
+    }
+
+finally runs ALWAYS: after success, after an error, even after return.
+
+You can throw your own error: throw new IllegalArgumentException("amount must be positive");
+
+Two families:
+Unchecked (RuntimeException and its children: NullPointerException, ArithmeticException...): the compiler does not force you to handle them.
+Checked (Exception that is not a RuntimeException, like IOException): you MUST either catch it or declare throws in the method signature.
+
+Your own exception: class InsufficientFundsException extends Exception { ... }
+
+Trap: catch blocks go from specific to general. catch (Exception e) first makes the next catch (ArithmeticException e) unreachable: compile error.
+
+Pro tip: never write an empty catch { }. A silent error is the hardest bug to find.
+
+RU: исключение — ошибка во время работы. try/catch ловит, finally выполняется всегда. Проверяемые (checked) исключения нужно поймать или объявить throws. catch идут от частного к общему.
+@END
+
+@OUTPUT exc-out1
+title: Division by zero
+skill: try-catch-flow
+code:
+try {
+    int x = 10 / 0;
+    System.out.print("A ");
+} catch (ArithmeticException e) {
+    System.out.print("B ");
+} finally {
+    System.out.print("C ");
+}
+answer: B C
+hint: Дойдёт ли программа до печати "A "?
+explain: 10 / 0 бросает ArithmeticException, поэтому строка с "A " пропускается и сразу выполняется catch: "B ". finally выполняется всегда: "C ".
+@END
+
+@OUTPUT exc-out2
+title: A price with a letter
+skill: try-catch-flow
+code:
+String input = "12a";
+try {
+    int n = Integer.parseInt(input);
+    System.out.println(n * 2);
+} catch (NumberFormatException e) {
+    System.out.println("not a number");
+}
+answer: not a number
+hint: Может ли "12a" стать числом?
+explain: Integer.parseInt не умеет превращать "12a" в число и бросает NumberFormatException. Именно так проверяют то, что пользователь ввёл в форму.
+@END
+
+@COMPILE exc-comp1
+title: General before specific
+skill: catch-order
+code:
+try {
+    int[] a = new int[2];
+    a[5] = 1;
+} catch (Exception e) {
+    System.out.println("error");
+} catch (ArrayIndexOutOfBoundsException e) {
+    System.out.println("index");
+}
+compiles: no
+hint: Может ли второй catch когда-нибудь сработать?
+explain: Не скомпилируется: "exception ArrayIndexOutOfBoundsException has already been caught". Exception ловит всё, второй catch недостижим. Порядок: сначала частные исключения, потом общие.
+@END
+
+@COMPILE exc-comp2
+title: The ignored warning
+skill: checked
+code:
+class FileStore {
+    void save() throws Exception {
+        throw new Exception("disk full");
+    }
+}
+
+// in main:
+new FileStore().save();
+compiles: no
+hint: Exception — проверяемое исключение. Что компилятор требует от того, кто вызывает save()?
+explain: Не скомпилируется: "unreported exception Exception; must be caught or declared to be thrown". Вызов проверяемого исключения нужно обернуть в try/catch или добавить throws в main.
+@END
+
+@OUTPUT exc-out3
+title: Not enough money
+skill: custom-exception
+code:
+class InsufficientFundsException extends Exception {
+    InsufficientFundsException(String message) {
+        super(message);
+    }
+}
+
+class Wallet {
+    int balance = 100;
+
+    void pay(int amount) throws InsufficientFundsException {
+        if (amount > balance) {
+            throw new InsufficientFundsException("need " + (amount - balance) + " more");
+        }
+        balance -= amount;
+    }
+}
+
+// in main:
+Wallet w = new Wallet();
+try {
+    w.pay(30);
+    w.pay(100);
+} catch (InsufficientFundsException e) {
+    System.out.println(e.getMessage());
+}
+System.out.println(w.balance);
+answer: need 30 more 70
+hint: Сколько денег останется после первой оплаты? И изменится ли баланс, если второй платёж бросит исключение?
+explain: После pay(30) осталось 70. pay(100) больше 70, поэтому бросается исключение с текстом "need 30 more", и строка balance -= amount не выполняется. Баланс остаётся 70. Своё исключение делает ошибку понятной.
+@END
+
+@OUTPUT exc-out4
+title: finally beats return
+skill: finally
+code:
+class Test {
+    static int value() {
+        try {
+            return 1;
+        } finally {
+            System.out.print("finally ");
+        }
+    }
+}
+
+// in main:
+System.out.println(Test.value());
+answer: finally 1
+hint: Что случится раньше: печать в main или блок finally?
+explain: return 1 готовит результат, но перед выходом из метода выполняется finally и печатает "finally ". Только потом main получает 1 и печатает его.
+@END
+
+@CHOICE exc-choice1
+title: Not forced to catch
+prompt: Which exception is unchecked, so the compiler does not force you to handle it?
+option: IOException
+option: Exception
+option: NullPointerException
+option: FileNotFoundException
+correct: c
+hint: Непроверяемые — это наследники RuntimeException.
+explain: NullPointerException — наследник RuntimeException, поэтому непроверяемый. Остальные проверяемые: их нужно поймать или объявить throws.
+@END
+
+@WRITE exc-write1
+title: ATM
+prompt: Write a class ATM with an int balance. Its method withdraw(int amount) throws IllegalArgumentException("amount must be positive") if amount <= 0, and IllegalStateException("not enough money") if amount > balance. In main, try withdraw(-5) and withdraw(1000) on an ATM with 500 and print each error message.
+hint: Каждый вызов оберни в свой try/catch, иначе после первой ошибки второй вызов не выполнится.
+solution:
+class ATM {
+    private int balance;
+
+    ATM(int balance) {
+        this.balance = balance;
+    }
+
+    void withdraw(int amount) {
+        if (amount <= 0) {
+            throw new IllegalArgumentException("amount must be positive");
+        }
+        if (amount > balance) {
+            throw new IllegalStateException("not enough money");
+        }
+        balance -= amount;
+    }
+}
+
+// in main:
+ATM atm = new ATM(500);
+try {
+    atm.withdraw(-5);
+} catch (IllegalArgumentException e) {
+    System.out.println(e.getMessage());
+}
+try {
+    atm.withdraw(1000);
+} catch (IllegalStateException e) {
+    System.out.println(e.getMessage());
+}
+check: withdraw checks the amount before changing balance
+check: The errors are thrown with throw new ...(message)
+check: Each call has its own try/catch
+check: It prints both messages
+@END

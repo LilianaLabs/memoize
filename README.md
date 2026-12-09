@@ -54,23 +54,24 @@ java tools/ContentCheck.java
 
 ## Modules
 
-1. Scanner: reading input
-2. Arrays
-3. Classes & objects
-4. Constructors & this
-5. public, private & getters
-6. static vs instance
-7. Calling another class
-8. Files & packages (Bank, stage 1)
+20 modules, 171 cards, every example taken from a real task (a shop, a cash desk, a library, a bank).
+
+| Basics | Objects | OOP | Beyond |
+|---|---|---|---|
+| 1. Variables, types & operators | 7. Classes & objects | 13. Method overloading | 18. Exceptions |
+| 2. Conditions & loops | 8. Constructors & this | 14. Inheritance: extends & super | 19. Enum |
+| 3. Strings | 9. public, private & getters | 15. Overriding & polymorphism | 20. ArrayList & HashMap |
+| 4. Methods | 10. static vs instance | 16. Abstract classes | |
+| 5. Scanner: reading input | 11. Calling another class | 17. Interfaces | |
+| 6. Arrays | 12. Files & packages | | |
 
 ## Roadmap
 
-- More basics: types, operators, loops, Strings, methods
-- OOP: overloading, inheritance, polymorphism, abstract classes, interfaces, exceptions, enum
 - **Programmer thinking:** exam-style word problems (shop, library, game club, vending machine)
   broken into classes, fields and methods step by step
 - Real code checking on the laptop: write code, press Run, see the tests pass
 - Topic decks by date instead of by session
+- Export and import of progress
 - An AI helper for "explain this to me" moments
 
 ## License

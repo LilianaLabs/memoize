@@ -19,7 +19,7 @@ const TYPE_LABEL = {
   THEORY: 'Theory', OUTPUT: 'Trace the output', COMPILE: 'Will it compile?', CHOICE: 'Choose',
   BUG: 'Find the bug', PARSONS: 'Build the code', WRITE: 'Write it',
 };
-const PKG = { 1: 'scanner', 2: 'arrays', 3: 'classes', 4: 'constructors', 5: 'access', 6: 'statics', 7: 'calling', 8: 'packages' };
+const PKG = {}; // module number → package name, filled from the course files
 
 // ── helpers ───────────────────────────────────────────────
 
@@ -164,7 +164,6 @@ function treeHtml() {
   return `<h4>Project</h4>
     <button class="node root" data-act="home"><span class="arrow">▾</span><span class="pk">📁</span><span class="nm">src</span></button>
     ${mods}
-    <div class="node soon"><span class="arrow">▸</span><span class="pk">▣</span><span class="nm">inheritance</span><small>soon</small></div>
     <div class="node soon"><span class="arrow">▸</span><span class="pk">▣</span><span class="nm">thinking</span><small>soon</small></div>
     <h4>Tools</h4>
     <button class="node" data-act="memory"><span class="arrow"></span><span class="pk">◎</span><span class="nm">Memory.md</span></button>
@@ -222,7 +221,7 @@ function welcomeHtml() {
   }).join('');
   return `<article class="page welcome">
     <section class="hero">
-      <div class="hero-pills"><span class="pill">v0.4</span><span class="pill">java · oop</span><span class="pill solid">spaced repetition</span></div>
+      <div class="hero-pills"><span class="pill">v0.5</span><span class="pill">java core</span><span class="pill solid">spaced repetition</span></div>
       <h1 class="mega">MEMOIZE<span class="cursor">_</span></h1>
       <p class="hero-sub">java you <em>won't</em> forget</p>
       <div class="hero-cta">
@@ -361,7 +360,7 @@ function settingsHtml() {
     ${t('vibration', 'vibration', 'On Android phones')}
     <label class="set"><span><code>"dailyGoal"</code>: XP per day</span><select data-goal>${[30, 50, 100, 150].map(g => `<option ${g === s.dailyGoal ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
     <h2>## Install on your phone</h2><p>iPhone: Safari → Share → Add to Home Screen. Android: Chrome menu → Install app.</p>
-    <h2>## About</h2><p>Memoize v0.4. A Java trainer I made for myself, built with AI as my teacher. Progress stays only on this device.</p>
+    <h2>## About</h2><p>Memoize v0.5. A Java trainer I made for myself, built with AI as my teacher. Progress stays only on this device.</p>
     <button class="ghost-btn danger" data-act="reset">Reset all progress</button></article>`;
 }
 
@@ -685,7 +684,8 @@ async function init() {
   setSound(state.settings.sound);
   try {
     course = await loadCourse();
-    log('<span class="muted">Memoize v0.4 · course loaded: ' + course.length + ' packages, ' + E.allCards(course).length + ' files</span>');
+    for (const m of course) if (m.pkg) PKG[m.number] = m.pkg;
+    log('<span class="muted">Memoize v0.5 · course loaded: ' + course.length + ' packages, ' + E.allCards(course).length + ' files</span>');
     render();
   } catch (err) {
     app.innerHTML = `<p style="padding:20px">Could not load the course. ${escapeHtml(String(err))}</p>`;

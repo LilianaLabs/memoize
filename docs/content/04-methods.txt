@@ -1,0 +1,150 @@
+MODULE 4 | Methods | Name a piece of work and reuse it | methods
+
+@THEORY met-theory
+title: Name a piece of work and reuse it
+text:
+A method is a named block of code. You write it once and call it whenever you need it.
+
+    static int square(int n) {
+        return n * n;
+    }
+
+Parts of the header: modifiers (static), return type (int), name (square), parameters (int n).
+void means "returns nothing". Every other return type means every path MUST end with return.
+
+Parameters are local variables that get a COPY of the arguments.
+Variables declared inside a method live only inside it. A local variable with the same name as a field hides the field.
+
+The result of a call can be used directly: square(square(2)) is 16.
+
+Trap: a void method has no value. String s = log("hi"); does not compile if log is void.
+
+Pro tip: a good method does ONE thing and its name is a verb: calculateTotal, isLeapYear, printReceipt.
+
+RU: метод — именованный кусок работы. void ничего не возвращает, иначе каждая ветка обязана закончиться return. Параметры — копии аргументов, локальные переменные живут только внутри метода.
+@END
+
+@OUTPUT met-out1
+title: Squares
+skill: return-value
+code:
+class MathUtil {
+    static int square(int n) {
+        return n * n;
+    }
+}
+
+// in main:
+System.out.println(MathUtil.square(3) + MathUtil.square(4));
+answer: 25
+hint: Сначала вычисляются оба вызова, потом складываются.
+explain: square(3) возвращает 9, square(4) — 16. 9 + 16 = 25. Числа складываются, потому что оба результата int.
+@END
+
+@OUTPUT met-out2
+title: A method inside a method call
+skill: call-order
+code:
+class Util {
+    static int twice(int n) {
+        System.out.print("called ");
+        return n * 2;
+    }
+}
+
+// in main:
+int r = Util.twice(Util.twice(3));
+System.out.println(r);
+answer: called called 12
+hint: Какой вызов выполнится первым: внешний или внутренний?
+explain: Сначала внутренний twice(3): печатает "called " и возвращает 6. Потом внешний twice(6): ещё раз "called " и 12. И только потом печать r.
+@END
+
+@COMPILE met-comp1
+title: The grade that sometimes has no letter
+skill: return-paths
+code:
+class Grade {
+    static String letter(int score) {
+        if (score >= 90) {
+            return "A";
+        } else if (score >= 75) {
+            return "B";
+        }
+    }
+}
+compiles: no
+hint: Что вернёт метод, если score = 50?
+explain: Не скомпилируется: "missing return statement". При score ниже 75 метод доходит до конца без return. Нужна последняя ветка else { return "C"; } или return после if.
+@END
+
+@COMPILE met-comp2
+title: Nothing to store
+skill: void
+code:
+class Logger {
+    static void log(String message) {
+        System.out.println(message);
+    }
+}
+
+// in main:
+String result = Logger.log("hi");
+compiles: no
+hint: Что возвращает метод с типом void?
+explain: Не скомпилируется: void-метод ничего не возвращает, сохранить в переменную нечего. Либо просто вызов Logger.log("hi");, либо метод должен возвращать String.
+@END
+
+@OUTPUT met-out3
+title: The counter that did not count
+skill: scope
+code:
+class Counter {
+    static int count = 0;
+
+    static void add() {
+        int count = 10;
+        count++;
+    }
+}
+
+// in main:
+Counter.add();
+Counter.add();
+System.out.println(Counter.count);
+answer: 0
+hint: count внутри add() — это то же самое, что поле класса?
+explain: Внутри add() объявлена новая локальная переменная count, она прячет поле класса. Увеличивается локальная, а поле Counter.count так и остаётся 0.
+@END
+
+@CHOICE met-choice1
+title: What makes a method unique?
+prompt: Which parts form a method's signature in Java?
+option: Return type and name
+option: Name and parameter types
+option: Name and parameter names
+option: Modifiers and return type
+correct: b
+hint: Вспомни правило перегрузки: что должно отличаться?
+explain: Сигнатура — это имя и типы параметров (их количество и порядок). Тип возврата и имена параметров в неё не входят.
+@END
+
+@WRITE met-write1
+title: Leap years
+prompt: Write a static method isLeapYear(int year): a year is leap if it divides by 4 but not by 100, or if it divides by 400. Print the result for 2024, 1900 and 2000.
+hint: Одно выражение с && и ||. Скобки помогают не запутаться.
+solution:
+class Calendar {
+    static boolean isLeapYear(int year) {
+        return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    }
+}
+
+// in main:
+System.out.println(Calendar.isLeapYear(2024));
+System.out.println(Calendar.isLeapYear(1900));
+System.out.println(Calendar.isLeapYear(2000));
+check: The method returns boolean
+check: The whole rule fits into one return
+check: It prints true, false, true
+@END

@@ -1,5 +1,5 @@
 // Reads the course from the same text files the Java console app uses (docs/content/*.txt).
-// Format: "MODULE n | title | subtitle", cards start with "@TYPE id" and end with "@END".
+// Format: "MODULE n | title | subtitle | package", cards start with "@TYPE id" and end with "@END".
 // "key: value" is one line, "key:" alone starts a block of lines.
 
 const KEYS = new Set(['title', 'text', 'prompt', 'code', 'answer', 'compiles', 'option', 'correct', 'hint',
@@ -17,8 +17,8 @@ const DEFAULT_PROMPT = {
 };
 
 export async function loadCourse(base = 'content/') {
-  const files = await (await fetch(base + 'index.json')).json();
-  const texts = await Promise.all(files.map(f => fetch(base + f).then(r => r.text())));
+  const files = await (await fetch(base + 'index.json', { cache: 'no-cache' })).json();
+  const texts = await Promise.all(files.map(f => fetch(base + f, { cache: 'no-cache' }).then(r => r.text())));
   const modules = [];
   texts.forEach(t => parseModule(t, modules));
   modules.sort((a, b) => a.number - b.number);
@@ -39,7 +39,7 @@ export function parseModule(text, modules) {
     if (!card) {
       if (line.startsWith('MODULE ')) {
         const p = line.split('|').map(s => s.trim());
-        mod = { number: parseInt(p[0].replace('MODULE', ''), 10), title: p[1] || '', subtitle: p[2] || '', cards: [] };
+        mod = { number: parseInt(p[0].replace('MODULE', ''), 10), title: p[1] || '', subtitle: p[2] || '', pkg: (p[3] || '').trim(), cards: [] };
         modules.push(mod);
       } else if (line.startsWith('@') && mod) {
         const head = line.slice(1).trim().split(/\s+/);

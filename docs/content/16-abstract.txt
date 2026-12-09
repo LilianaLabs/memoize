@@ -1,0 +1,200 @@
+MODULE 16 | Abstract classes | A blueprint with blank spaces | abstracts
+
+@THEORY abs-theory
+title: A blueprint with blank spaces
+text:
+An abstract class is a parent that is too general to exist on its own. "A vehicle" does not exist, a car and a truck do.
+
+    abstract class Vehicle {
+        abstract int hourlyRate();
+        int cost(int hours) { return hourlyRate() * hours; }
+    }
+
+You cannot write new Vehicle(). You can only create its concrete children.
+An abstract method has NO body, just a semicolon. Every concrete child MUST implement it, otherwise the child must be abstract too.
+If a class has at least one abstract method, the class itself must be abstract.
+
+An abstract class can still have fields, constructors and normal methods with code. That is its point: shared code lives in the parent, the "blank spaces" are filled by each child.
+
+Trap: abstract void sound() { } with a body is a compile error. Abstract means "no body here".
+
+Pro tip: the pattern "the parent does the whole job, children fill in one step" is called Template Method. Reports, payments, games use it everywhere.
+
+RU: абстрактный класс — чертёж с пробелами. Объект создать нельзя, абстрактные методы без тела обязан реализовать каждый наследник. Обычные поля, конструкторы и методы в нём быть могут.
+@END
+
+@COMPILE abs-comp1
+title: A shape in general
+skill: abstract-new
+code:
+abstract class Shape {
+    abstract double area();
+}
+
+// in main:
+Shape s = new Shape();
+compiles: no
+hint: Можно ли создать объект «фигура вообще»?
+explain: Не скомпилируется: "Shape is abstract; cannot be instantiated". Создавать можно только конкретных наследников: Shape s = new Circle(2); — переменная может иметь абстрактный тип, объект — нет.
+@END
+
+@COMPILE abs-comp2
+title: The bus with no seats
+skill: abstract-implement
+code:
+abstract class Transport {
+    abstract int seats();
+}
+
+class Bus extends Transport {
+}
+compiles: no
+hint: Что обязан сделать конкретный наследник абстрактного класса?
+explain: Не скомпилируется: "Bus is not abstract and does not override abstract method seats()". Наследник должен реализовать все абстрактные методы или сам стать abstract.
+@END
+
+@OUTPUT abs-out1
+title: Every report looks the same, inside differs
+skill: template-method
+code:
+abstract class Report {
+    void print() {
+        System.out.print(header() + " | " + body());
+    }
+
+    String header() { return "REPORT"; }
+
+    abstract String body();
+}
+
+class SalesReport extends Report {
+    String body() { return "sales: 120"; }
+}
+
+// in main:
+new SalesReport().print();
+answer: REPORT | sales: 120
+hint: print() написан в родителе, но body() у него без тела. Чья версия выполнится?
+explain: Родитель делает всю работу: собирает заголовок и тело. Пустое место body() заполняет наследник. Это шаблон Template Method.
+@END
+
+@COMPILE abs-comp3
+title: Abstract, but with a body
+skill: abstract-rules
+code:
+abstract class Animal {
+    abstract void sound() {
+        System.out.println("...");
+    }
+}
+compiles: no
+hint: Что значит abstract у метода?
+explain: Не скомпилируется: "abstract methods cannot have a body". У абстрактного метода вместо тела точка с запятой: abstract void sound(); Если нужен метод с кодом, уберите abstract.
+@END
+
+@COMPILE abs-comp4
+title: Abstract, but well equipped
+skill: abstract-rules
+code:
+abstract class Account {
+    private double balance;
+
+    Account(double balance) {
+        this.balance = balance;
+    }
+
+    double getBalance() { return balance; }
+
+    abstract double fee();
+}
+
+class StudentAccount extends Account {
+    StudentAccount() {
+        super(100);
+    }
+
+    double fee() { return 0; }
+}
+compiles: yes
+hint: Может ли абстрактный класс иметь поля, конструктор и обычные методы?
+explain: Скомпилируется. Абстрактный класс может иметь всё, что есть у обычного: поля, конструкторы, методы с телом. Конструктор вызывается из наследника через super(100).
+@END
+
+@CHOICE abs-choice1
+title: True about abstract classes
+prompt: Which statement about abstract classes is TRUE?
+option: They cannot have constructors
+option: They cannot have methods with a body
+option: You cannot create them with new
+option: They cannot have fields
+correct: c
+hint: Три утверждения ложные, и это частая путаница с интерфейсами.
+explain: Нельзя только одно: создать объект через new. Конструкторы, поля и обычные методы у абстрактного класса быть могут.
+@END
+
+@OUTPUT abs-out2
+title: Restaurant payroll
+skill: abstract-polymorphism
+code:
+abstract class Employee {
+    abstract int salary();
+}
+
+class Cook extends Employee {
+    int salary() { return 500; }
+}
+
+class Waiter extends Employee {
+    int salary() { return 300; }
+}
+
+// in main:
+Employee[] staff = { new Cook(), new Waiter(), new Waiter() };
+int total = 0;
+for (Employee e : staff) {
+    total += e.salary();
+}
+System.out.println(total);
+answer: 1100
+hint: Один повар и два официанта.
+explain: 500 + 300 + 300 = 1100. Массив абстрактного типа может хранить конкретных наследников, а цикл не знает и не должен знать, кто есть кто.
+@END
+
+@WRITE abs-write1
+title: Parking lot
+prompt: Write an abstract class Vehicle with a String plate, a constructor, an abstract method int hourlyRate(), and a normal method int cost(int hours). Car has a rate of 3000 per hour, Truck 8000. In main, print the cost of 2 hours for a car and for a truck.
+hint: cost(...) пишется один раз в Vehicle и вызывает hourlyRate().
+solution:
+abstract class Vehicle {
+    protected String plate;
+
+    Vehicle(String plate) {
+        this.plate = plate;
+    }
+
+    abstract int hourlyRate();
+
+    int cost(int hours) {
+        return hourlyRate() * hours;
+    }
+}
+
+class Car extends Vehicle {
+    Car(String plate) { super(plate); }
+    int hourlyRate() { return 3000; }
+}
+
+class Truck extends Vehicle {
+    Truck(String plate) { super(plate); }
+    int hourlyRate() { return 8000; }
+}
+
+// in main:
+Vehicle a = new Car("01A123BC");
+Vehicle b = new Truck("01B777AA");
+System.out.println(a.cost(2) + " " + b.cost(2));
+check: Vehicle is abstract and hourlyRate() has no body
+check: cost(int hours) is written only once, in Vehicle
+check: Car and Truck call super(plate) in their constructors
+check: It prints 6000 16000
+@END

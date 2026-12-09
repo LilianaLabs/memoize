@@ -1,4 +1,4 @@
-MODULE 6 | static vs instance | One for the class, one for each object
+MODULE 10 | static vs instance | One for the class, one for each object | statics
 
 @THEORY stat-theory
 title: One for all, or one for each

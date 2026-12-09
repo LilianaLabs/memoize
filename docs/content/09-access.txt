@@ -1,4 +1,4 @@
-MODULE 5 | public, private & getters | Who is allowed to touch what
+MODULE 9 | public, private & getters | Who is allowed to touch what | access
 
 @THEORY acc-theory
 title: Who is allowed to touch what

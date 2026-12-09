@@ -1,4 +1,4 @@
-MODULE 1 | Scanner: reading input | How a program listens to you
+MODULE 5 | Scanner: reading input | How a program listens to you | scanner
 
 @THEORY scn-theory
 title: How a program listens to you

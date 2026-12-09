@@ -1,0 +1,137 @@
+MODULE 3 | Strings | Working with text | strings
+
+@THEORY str-theory
+title: Working with text
+text:
+A String is an object that holds text in double quotes. A char is one character in single quotes.
+
+    String s = "Memoize";
+    s.length()          // 7
+    s.charAt(0)         // 'M', positions start at 0
+    s.substring(2, 4)   // "mo": from 2 up to, but NOT including, 4
+    s.indexOf('o')      // 3, or -1 if not found
+    s.toUpperCase()  s.contains("mo")  s.trim()  s.replace("a", "b")
+
+Strings are immutable: methods never change the string, they RETURN a new one. name.toUpperCase(); alone does nothing useful: write name = name.toUpperCase();
+
+Compare text with equals, not ==.
+== asks "is it the same object?", equals asks "is it the same text?"
+
+Trap: "a" is a String, 'a' is a char. String s = 'hello'; does not compile.
+
+Pro tip: for user input use equalsIgnoreCase and trim: " Yes".trim().equalsIgnoreCase("yes") is true.
+
+RU: String неизменяем: методы возвращают новую строку. Сравнивать текст через equals, а не ==. Позиции с 0, substring(a, b) не включает b.
+@END
+
+@OUTPUT str-out1
+title: Pieces of a name
+skill: string-methods
+code:
+String s = "Memoize";
+System.out.println(s.length() + " " + s.charAt(0) + " " + s.substring(2, 4));
+answer: 7 M mo
+hint: substring(2, 4) берёт символы с позиции 2 по позицию 4 НЕ включая её.
+explain: Длина 7. charAt(0) — первая буква M. Позиции: M0 e1 m2 o3 i4…, substring(2, 4) берёт позиции 2 и 3: "mo".
+@END
+
+@OUTPUT str-out2
+title: Same text, same object?
+skill: string-equals
+code:
+String a = "java";
+String b = new String("java");
+System.out.println(a == b);
+System.out.println(a.equals(b));
+answer: false true
+hint: new всегда создаёт новый объект.
+explain: Текст одинаковый, но объекта два: b создан через new. == сравнивает объекты — false. equals сравнивает текст — true. Поэтому строки всегда сравнивают через equals.
+@END
+
+@OUTPUT str-out3
+title: The upper case that did not stick
+skill: immutable
+code:
+String name = "anna";
+name.toUpperCase();
+System.out.println(name);
+answer: anna
+hint: Меняет ли toUpperCase() саму строку?
+explain: Строки неизменяемы. toUpperCase() вернул новую строку "ANNA", но её никто не сохранил. Нужно name = name.toUpperCase();
+@END
+
+@OUTPUT str-out4
+title: The domain of an email
+skill: string-methods
+code:
+String email = "student@example.com";
+int at = email.indexOf('@');
+System.out.println(email.substring(at + 1));
+answer: example.com
+hint: substring с одним аргументом берёт всё до конца строки.
+explain: indexOf('@') находит позицию собачки. substring(at + 1) берёт всё после неё. Так разбирают адреса, ссылки, имена файлов.
+@END
+
+@COMPILE str-comp1
+title: Single quotes
+skill: char-vs-string
+code:
+String greeting = 'hello';
+compiles: no
+hint: Что пишут в одинарных кавычках?
+explain: Не скомпилируется: одинарные кавычки — только для одного символа char, например 'h'. Строки пишут в двойных: "hello".
+@END
+
+@CHOICE str-choice1
+title: Did they type "yes"?
+prompt: input is a String from the user. Which check works for "yes", "Yes" and "YES"?
+option: input == "yes"
+option: input.equals("yes")
+option: input.equalsIgnoreCase("yes")
+option: input = "yes"
+correct: c
+hint: Нужно сравнить текст и не обращать внимания на регистр.
+explain: equalsIgnoreCase сравнивает текст без учёта больших и маленьких букв. == сравнивает объекты, equals учитывает регистр, а = — это присваивание.
+@END
+
+@OUTPUT str-out5
+title: A word that reads both ways
+skill: string-loop
+code:
+String word = "level";
+String reversed = "";
+for (int i = word.length() - 1; i >= 0; i--) {
+    reversed += word.charAt(i);
+}
+System.out.println(reversed.equals(word));
+answer: true
+hint: Цикл идёт с конца строки к началу.
+explain: Цикл собирает буквы с конца: "level" наоборот — тоже "level". Слово-палиндром. Классическая экзаменационная задача.
+@END
+
+@WRITE str-write1
+title: Count the vowels
+prompt: Write a static method countVowels(String text) that returns how many of the letters a, e, i, o, u it contains (any case). Print countVowels("Java Programming").
+hint: Сначала toLowerCase(), потом цикл по charAt(i) и проверка "aeiou".indexOf(c) != -1.
+solution:
+class Text {
+    static int countVowels(String text) {
+        String lower = text.toLowerCase();
+        int count = 0;
+        for (int i = 0; i < lower.length(); i++) {
+            char c = lower.charAt(i);
+            if ("aeiou".indexOf(c) != -1) {
+                count++;
+            }
+        }
+        return count;
+    }
+}
+
+// in main:
+System.out.println(Text.countVowels("Java Programming"));
+check: The text is lower-cased once, before the loop
+check: The loop goes from 0 to length() - 1
+check: It returns the count instead of printing inside the method
+check: It prints 5
+@END
