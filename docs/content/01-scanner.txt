@@ -26,14 +26,14 @@ RU: Scanner читает ввод. next() — одно слово, nextLine() �
 
 @CHOICE scn-choice1
 title: One word or the whole line?
-prompt: The user types: Liliana Suleymanova and presses Enter. Which call returns the full name?
+prompt: The user types: Ada Lovelace and presses Enter. Which call returns the full name?
 option: in.next()
 option: in.nextLine()
 option: in.nextInt()
 option: in.nextWord()
 correct: b
 hint: Между именем и фамилией пробел. Какой метод читает до пробела, а какой до Enter?
-explain: next() остановится на пробеле и вернёт только "Liliana". nextLine() читает всю строку до Enter. Метода nextWord() не существует.
+explain: next() остановится на пробеле и вернёт только "Ada". nextLine() читает всю строку до Enter. Метода nextWord() не существует.
 @END
 
 @OUTPUT scn-out1
