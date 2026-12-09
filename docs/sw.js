@@ -1,5 +1,5 @@
-// Keeps Recall working offline: always tries the fresh version first, falls back to the saved copy.
-const CACHE = 'recall-v4';
+// Keeps Memoize working offline: always tries the fresh version first, falls back to the saved copy.
+const CACHE = 'memoize-v5';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/content.js', 'js/engine.js', 'js/store.js', 'js/sound.js', 'js/highlight.js',

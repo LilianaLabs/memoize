@@ -1,7 +1,7 @@
-package recall.app;
+package memoize.app;
 
-import recall.model.Card;
-import recall.model.Course;
+import memoize.model.Card;
+import memoize.model.Course;
 
 import java.util.ArrayList;
 import java.util.Comparator;

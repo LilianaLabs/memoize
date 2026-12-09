@@ -1,15 +1,15 @@
-package recall.data;
+package memoize.data;
 
-import recall.model.BugTask;
-import recall.model.Card;
-import recall.model.CardData;
-import recall.model.ChoiceTask;
-import recall.model.CompileTask;
-import recall.model.Course;
-import recall.model.Module;
-import recall.model.OutputTask;
-import recall.model.TheoryCard;
-import recall.model.WriteTask;
+import memoize.model.BugTask;
+import memoize.model.Card;
+import memoize.model.CardData;
+import memoize.model.ChoiceTask;
+import memoize.model.CompileTask;
+import memoize.model.Course;
+import memoize.model.Module;
+import memoize.model.OutputTask;
+import memoize.model.TheoryCard;
+import memoize.model.WriteTask;
 
 import java.io.IOException;
 import java.nio.file.Files;

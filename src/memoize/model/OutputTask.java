@@ -1,4 +1,4 @@
-package recall.model;
+package memoize.model;
 
 /** "Trace the output": read the code and type exactly what it prints. */
 public class OutputTask extends Card {

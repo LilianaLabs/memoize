@@ -1,4 +1,4 @@
-package recall.model;
+package memoize.model;
 
 /** "Will it compile?": answer yes or no, then read why. */
 public class CompileTask extends Card {

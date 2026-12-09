@@ -1,4 +1,4 @@
-package recall.ui;
+package memoize.ui;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -94,20 +94,20 @@ public final class ConsoleUI {
     // ── Logo ────────────────────────────────────────────────
 
     private static final String[][] GLYPHS = {
-            // R
-            {"██████  ", "██   ██ ", "██████  ", "██   ██ ", "██   ██ "},
+            // M
+            {"███    ███ ", "████  ████ ", "██ ████ ██ ", "██  ██  ██ ", "██      ██ "},
             // E
             {"███████ ", "██      ", "█████   ", "██      ", "███████ "},
-            // C
-            {" ██████ ", "██      ", "██      ", "██      ", " ██████ "},
-            // A
-            {" █████  ", "██   ██ ", "███████ ", "██   ██ ", "██   ██ "},
-            // L
-            {"██      ", "██      ", "██      ", "██      ", "███████ "},
+            // O
+            {" ██████  ", "██    ██ ", "██    ██ ", "██    ██ ", " ██████  "},
+            // I
+            {"██ ", "██ ", "██ ", "██ ", "██ "},
+            // Z
+            {"███████ ", "   ███  ", "  ███   ", " ███    ", "███████ "},
     };
-    private static final int[] WORD = {0, 1, 2, 3, 4, 4}; // R E C A L L
+    private static final int[] WORD = {0, 1, 0, 2, 3, 4, 1}; // M E M O I Z E
 
-    /** The big RECALL logo, painted with a Tiffany → lime gradient from left to right. */
+    /** The big MEMOIZE logo, painted with a Tiffany → lime gradient from left to right. */
     public static void logo(boolean animated) {
         for (int row = 0; row < 5; row++) {
             StringBuilder plain = new StringBuilder();

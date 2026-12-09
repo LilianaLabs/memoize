@@ -1,9 +1,9 @@
-package recall.app;
+package memoize.app;
 
-import recall.data.ContentLoader;
-import recall.data.Storage;
-import recall.model.Course;
-import recall.ui.ConsoleUI;
+import memoize.data.ContentLoader;
+import memoize.data.Storage;
+import memoize.model.Course;
+import memoize.ui.ConsoleUI;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -23,7 +23,7 @@ public class Main {
             course = ContentLoader.load(CONTENT_FOLDER);
         } catch (IOException e) {
             System.out.println("Cannot read the course from '" + CONTENT_FOLDER.toAbsolutePath() + "'.");
-            System.out.println("Run the app from the Recall folder (where 'content' is).");
+            System.out.println("Run the app from the project folder (where 'content' is).");
             return;
         }
 

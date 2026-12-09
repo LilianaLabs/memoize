@@ -1,6 +1,6 @@
 // Your progress lives only on this device (localStorage). Nothing is sent anywhere.
 
-const KEY = 'recall.v1';
+const KEY = 'recall.v1'; // kept from the old name, so saved progress survives the rename
 
 const fresh = () => ({
   version: 1,

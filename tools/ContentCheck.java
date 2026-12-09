@@ -27,7 +27,7 @@ import java.util.stream.Stream;
  *  - WRITE IT:         the model solution must compile
  *  - every card:       has a title, valid links, a correct option that exists, a bug line inside the code
  *
- * Run from the Recall folder:   java tools/ContentCheck.java
+ * Run from the project folder:   java tools/ContentCheck.java
  * Exit code 0 = all good, 1 = something is wrong (GitHub Actions shows a red ✘).
  */
 public class ContentCheck {
@@ -185,7 +185,7 @@ public class ContentCheck {
         }
 
         Result compile() throws IOException {
-            Path dir = Files.createTempDirectory("recall-check");
+            Path dir = Files.createTempDirectory("memoize-check");
             List<String> paths = new ArrayList<>();
             for (Map.Entry<String, String> f : files.entrySet()) {
                 Path file = dir.resolve(f.getKey());

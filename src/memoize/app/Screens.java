@@ -1,21 +1,21 @@
-package recall.app;
+package memoize.app;
 
-import recall.model.Card;
-import recall.model.Course;
-import recall.model.Module;
-import recall.ui.ConsoleUI;
+import memoize.model.Card;
+import memoize.model.Course;
+import memoize.model.Module;
+import memoize.ui.ConsoleUI;
 
 import java.util.List;
 
-import static recall.ui.ConsoleUI.BOLD;
-import static recall.ui.ConsoleUI.DARK;
-import static recall.ui.ConsoleUI.GREY;
-import static recall.ui.ConsoleUI.ITALIC;
-import static recall.ui.ConsoleUI.LIME;
-import static recall.ui.ConsoleUI.RESET;
-import static recall.ui.ConsoleUI.ROSE;
-import static recall.ui.ConsoleUI.TEXT;
-import static recall.ui.ConsoleUI.TIFFANY;
+import static memoize.ui.ConsoleUI.BOLD;
+import static memoize.ui.ConsoleUI.DARK;
+import static memoize.ui.ConsoleUI.GREY;
+import static memoize.ui.ConsoleUI.ITALIC;
+import static memoize.ui.ConsoleUI.LIME;
+import static memoize.ui.ConsoleUI.RESET;
+import static memoize.ui.ConsoleUI.ROSE;
+import static memoize.ui.ConsoleUI.TEXT;
+import static memoize.ui.ConsoleUI.TIFFANY;
 
 /** The rooms of the house you can walk into from the menu. */
 public final class Screens {
@@ -35,7 +35,7 @@ public final class Screens {
         ConsoleUI.blank();
         ConsoleUI.logo(true);
         ConsoleUI.blank();
-        ConsoleUI.typewriter("spaced repetition for my brain", GREY + ITALIC, 28);
+        ConsoleUI.typewriter("java you won't forget", GREY + ITALIC, 28);
         ConsoleUI.line(DARK + "v0.1  ·  a Java OOP trainer  ·  made by Liliana, built with AI");
         ConsoleUI.blank();
         ConsoleUI.pause(500);
@@ -46,7 +46,7 @@ public final class Screens {
         ConsoleUI.blank();
         ConsoleUI.logo(false);
         ConsoleUI.blank();
-        ConsoleUI.line(GREY + ITALIC + "spaced repetition for my brain");
+        ConsoleUI.line(GREY + ITALIC + "java you won't forget");
         ConsoleUI.blank();
 
         int waiting = StudySession.buildQueue(course, session + 1).size();

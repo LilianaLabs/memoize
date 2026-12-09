@@ -1,4 +1,4 @@
-// Recall: an IDE-style Java trainer. Project tree = course, files = tasks, Run console = feedback.
+// Memoize: an IDE-style Java trainer. Project tree = course, files = tasks, Run console = feedback.
 import { loadCourse } from './content.js';
 import * as E from './engine.js';
 import { loadState, saveState, resetState, addXp, touchStreak, currentStreak, dailyXp } from './store.js';
@@ -104,7 +104,7 @@ function render() {
     <header class="titlebar">
       <button class="tb-btn menu" data-act="tree" aria-label="Project">☰</button>
       <span class="lights"><i></i><i></i><i></i></span>
-      <button class="project" data-act="home"><span class="badge">R</span>recall</button>
+      <button class="project" data-act="home"><span class="badge">M</span>memoize</button>
       <span class="branch">⎇ main</span>
       <span class="spacer"></span>
       <span class="chip streak ${streak ? 'lit' : ''}" title="Day streak">🔥 <b>${streak}</b></span>
@@ -182,7 +182,7 @@ function statusHtml(card) {
       <span class="sess"><span class="sbar"><i style="width:${pct * 100}%"></i></span>${run.index + 1}/${run.queue.length}</span>
       <span class="hide-sm">🔥 ${streak}</span><span class="hide-sm">${state.xp} XP</span><span class="hide-sm">Java 25</span>`;
   }
-  return `<span class="path">recall / <b>${view.kind === 'welcome' ? 'Welcome.md' : view.kind}</b></span><span class="spacer"></span>
+  return `<span class="path">memoize / <b>${view.kind === 'welcome' ? 'Welcome.md' : view.kind}</b></span><span class="spacer"></span>
     <span class="hide-sm">UTF-8</span><span>Java 25</span>`;
 }
 
@@ -211,8 +211,8 @@ function welcomeHtml() {
     return `<button class="mod-row" data-module="${mod.number}"><span class="pk">▣</span><span class="nm">${pkgName(mod.number)}</span><span class="ttl">${escapeHtml(mod.title)}</span><span class="bar"><i style="width:${m * 100}%"></i></span><span class="pct">${Math.round(m * 100)}%</span></button>`;
   }).join('');
   return `<article class="page welcome">
-    <h1 class="logo">recall<span class="cursor">_</span></h1>
-    <p class="tagline">spaced repetition for my brain</p>
+    <h1 class="logo">memoize<span class="cursor">_</span></h1>
+    <p class="tagline">java you won't forget</p>
     <div class="cta">
       <button class="big-run" data-act="start" ${waiting ? '' : 'disabled'}>▶ ${waiting ? 'Run session' : 'All caught up ✓'}</button>
       <span>${waiting ? `${waiting} files waiting · about ${Math.max(1, Math.round(waiting * 0.6))} min` : 'Cards come back on their own schedule.'}</span>
@@ -346,7 +346,7 @@ function settingsHtml() {
     ${t('vibration', 'vibration', 'On Android phones')}
     <label class="set"><span><code>"dailyGoal"</code>: XP per day</span><select data-goal>${[30, 50, 100, 150].map(g => `<option ${g === s.dailyGoal ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
     <h2>## Install on your phone</h2><p>iPhone: Safari → Share → Add to Home Screen. Android: Chrome menu → Install app.</p>
-    <h2>## About</h2><p>Recall v0.3. A Java trainer I made for myself, built with AI as my teacher. Progress stays only on this device.</p>
+    <h2>## About</h2><p>Memoize v0.4. A Java trainer I made for myself, built with AI as my teacher. Progress stays only on this device.</p>
     <button class="ghost-btn danger" data-act="reset">Reset all progress</button></article>`;
 }
 
@@ -667,7 +667,7 @@ async function init() {
   setSound(state.settings.sound);
   try {
     course = await loadCourse();
-    log('<span class="muted">Recall v0.3 · course loaded: ' + course.length + ' packages, ' + E.allCards(course).length + ' files</span>');
+    log('<span class="muted">Memoize v0.4 · course loaded: ' + course.length + ' packages, ' + E.allCards(course).length + ' files</span>');
     render();
   } catch (err) {
     app.innerHTML = `<p style="padding:20px">Could not load the course. ${escapeHtml(String(err))}</p>`;

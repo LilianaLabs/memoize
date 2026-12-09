@@ -1,21 +1,21 @@
-package recall.app;
+package memoize.app;
 
-import recall.model.Card;
-import recall.model.Course;
-import recall.model.TheoryCard;
-import recall.ui.ConsoleUI;
+import memoize.model.Card;
+import memoize.model.Course;
+import memoize.model.TheoryCard;
+import memoize.ui.ConsoleUI;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-import static recall.ui.ConsoleUI.BOLD;
-import static recall.ui.ConsoleUI.GREY;
-import static recall.ui.ConsoleUI.LIME;
-import static recall.ui.ConsoleUI.RESET;
-import static recall.ui.ConsoleUI.ROSE;
-import static recall.ui.ConsoleUI.TEXT;
-import static recall.ui.ConsoleUI.TIFFANY;
+import static memoize.ui.ConsoleUI.BOLD;
+import static memoize.ui.ConsoleUI.GREY;
+import static memoize.ui.ConsoleUI.LIME;
+import static memoize.ui.ConsoleUI.RESET;
+import static memoize.ui.ConsoleUI.ROSE;
+import static memoize.ui.ConsoleUI.TEXT;
+import static memoize.ui.ConsoleUI.TIFFANY;
 
 /** One study session: picks the cards that are due, asks them one by one, moves them between boxes. */
 public class StudySession {
@@ -139,7 +139,7 @@ public class StudySession {
     private void drawCard(Card card, int index, int total) {
         ConsoleUI.clear();
         ConsoleUI.blank();
-        System.out.println("  " + TIFFANY + BOLD + "RECALL" + RESET + GREY + "   session " + session
+        System.out.println("  " + TIFFANY + BOLD + "MEMOIZE" + RESET + GREY + "   session " + session
                 + "  ·  card " + index + "/" + total + "   " + RESET
                 + ConsoleUI.progressBar((index - 1) / (double) total, 20));
         ConsoleUI.blank();

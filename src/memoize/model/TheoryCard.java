@@ -1,4 +1,4 @@
-package recall.model;
+package memoize.model;
 
 /** A short rule to read before the tasks. You decide yourself if you understood it. */
 public class TheoryCard extends Card {

@@ -1,7 +1,7 @@
-package recall.data;
+package memoize.data;
 
-import recall.model.Card;
-import recall.model.Course;
+import memoize.model.Card;
+import memoize.model.Course;
 
 import java.io.IOException;
 import java.nio.file.Files;

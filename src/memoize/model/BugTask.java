@@ -1,4 +1,4 @@
-package recall.model;
+package memoize.model;
 
 /** "Find the bug": you look for the mistake, then compare with the fix and grade yourself. */
 public class BugTask extends Card {

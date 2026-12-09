@@ -1,6 +1,11 @@
-# Recall
+# Memoize
 
-[![Check course](https://github.com/LilianaLabs/recall/actions/workflows/check-course.yml/badge.svg)](https://github.com/LilianaLabs/recall/actions/workflows/check-course.yml)
+*Java you won't forget.*
+
+[![Check course](https://github.com/LilianaLabs/memoize/actions/workflows/check-course.yml/badge.svg)](https://github.com/LilianaLabs/memoize/actions/workflows/check-course.yml)
+
+**memoize** (verb): what a program does when it remembers a result so it never has to compute it again.
+This app does the same for my head.
 
 A Java trainer I made for myself, because the courses I tried felt slow and paywalled,
 and I needed practice, not just theory.
@@ -16,9 +21,9 @@ Built with AI as my teacher and pair programmer.
 ## Use it
 
 - **Looks like an IDE:** project tree = course, files = tasks, the Run console gives feedback.
-- **Phone:** open the GitHub Pages link and choose *Add to Home Screen*. Works offline.
-- **Laptop:** double-click `Recall.command`. It opens Recall in the browser.
-- **Terminal version (Java):** double-click `Recall Console.command`, or run `./run.sh`.
+- **Phone:** open https://lilianalabs.github.io/memoize/ in Safari and choose *Add to Home Screen*. Works offline.
+- **Laptop:** open https://lilianalabs.github.io/memoize/ (or double-click `Memoize.command` to run it locally).
+- **Terminal version (Java):** double-click `Memoize Console.command`, or run `./run.sh`.
 
 Progress is saved only on the device you use.
 
@@ -28,7 +33,7 @@ Progress is saved only on the device you use.
 docs/                 the app (HTML, CSS, JavaScript), served by GitHub Pages
   content/            THE COURSE: one text file per module, shared by both apps
   js/                 app.js (screens), engine.js (Leitner, checking, XP), content.js (reads the course)
-src/recall/           the Java console version
+src/memoize/          the Java console version
   model/              Card (abstract) + 6 card types, Module, Course
   data/               ContentLoader, Storage
   ui/                 ConsoleUI (colors, frames, code highlighting)

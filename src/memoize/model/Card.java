@@ -1,4 +1,4 @@
-package recall.model;
+package memoize.model;
 
 import java.util.List;
 

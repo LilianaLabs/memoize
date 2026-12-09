@@ -1,6 +1,6 @@
 {
-  "name": "Recall — Java trainer",
-  "short_name": "Recall",
+  "name": "Memoize — Java you won't forget",
+  "short_name": "Memoize",
   "description": "A Java OOP trainer with spaced repetition.",
   "start_url": "./",
   "scope": "./",
