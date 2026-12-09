@@ -72,3 +72,9 @@ java tools/ContentCheck.java
 - Real code checking on the laptop: write code, press Run, see the tests pass
 - Topic decks by date instead of by session
 - An AI helper for "explain this to me" moments
+
+## License
+
+- Code: [MIT](LICENSE)
+- Course content (`docs/content/`): [CC BY-NC 4.0](docs/content/LICENSE.md)
+- Sounds: "Interface Sounds" by [Kenney](https://kenney.nl), CC0
