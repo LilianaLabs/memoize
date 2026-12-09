@@ -1,7 +1,8 @@
 // Keeps Memoize working offline: always tries the fresh version first, falls back to the saved copy.
-const CACHE = 'memoize-v5';
+const CACHE = 'memoize-v6';
 const SHELL = [
-  './', 'index.html', 'css/app.css', 'css/electric.css', 'manifest.webmanifest',
+  './', 'index.html', 'css/app.css', 'css/electric.css', 'css/fonts.css',
+  'fonts/unbounded-latin.woff2', 'fonts/unbounded-cyrillic.woff2', 'fonts/jetbrainsmono-latin.woff2', 'fonts/jetbrainsmono-cyrillic.woff2', 'manifest.webmanifest',
   'js/app.js', 'js/content.js', 'js/engine.js', 'js/store.js', 'js/sound.js', 'js/highlight.js',
   'icons/icon-192.png', 'icons/apple-touch-icon.png', 'content/index.json',
   'sounds/tap.mp3', 'sounds/select.mp3', 'sounds/correct.mp3', 'sounds/wrong.mp3', 'sounds/hint.mp3',

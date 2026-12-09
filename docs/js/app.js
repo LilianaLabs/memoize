@@ -222,7 +222,7 @@ function welcomeHtml() {
   }).join('');
   return `<article class="page welcome">
     <section class="hero">
-      <div class="hero-pills"><span class="pill">v0.4</span><span class="pill">java · oop</span><span class="pill lime">spaced repetition</span></div>
+      <div class="hero-pills"><span class="pill">v0.4</span><span class="pill">java · oop</span><span class="pill solid">spaced repetition</span></div>
       <h1 class="mega">MEMOIZE<span class="cursor">_</span></h1>
       <p class="hero-sub">java you <em>won't</em> forget</p>
       <div class="hero-cta">
@@ -233,7 +233,7 @@ function welcomeHtml() {
       ${sticker('JAVA YOU WON&#39;T FORGET • JAVA YOU WON&#39;T FORGET • ')}
     </section>
     <section class="bento">
-      <div class="tile t-lime"><span class="k">streak</span><b class="huge">${currentStreak(state)}</b><small>🔥 days in a row</small></div>
+      <div class="tile t-ink"><span class="k">streak</span><b class="huge">${currentStreak(state)}</b><small>🔥 days in a row</small></div>
       <div class="tile t-paper"><span class="k">today</span><b class="huge">${day}<small>/${goal}</small></b><span class="bar dark"><i style="width:${Math.min(1, day / goal) * 100}%"></i></span><small>XP daily goal</small></div>
       <div class="tile t-cobalt"><span class="k">level</span><b class="huge lvl">${lvl.name}</b><span class="bar"><i style="width:${lvl.progress * 100}%"></i></span><small>${lvl.next ? `${lvl.next.xp - state.xp} XP to ${lvl.next.name}` : 'top level'}</small></div>
     </section>
@@ -643,11 +643,11 @@ function finishSession() {
       <div class="big-xp">+<span data-count="${r.xp}">0</span> XP</div>
       ${sticker(acc >= 0.8 ? 'CLEAN BUILD • NICE WORK • ' : 'BUGS COME BACK SOONER • ')}
     </section>
-    <div class="stat-row">
-      <div class="stat"><span class="k">tests passed</span><b>${ring(acc, 34, 4)} ${r.right}/${r.answered}</b><small>${Math.round(acc * 100)}% accuracy</small></div>
-      <div class="stat"><span class="k">streak</span><b class="${grew ? 'grow' : ''}">🔥 ${currentStreak(state)}</b><small>${grew ? 'streak +1 today' : 'days in a row'}</small></div>
-      <div class="stat"><span class="k">level</span><b class="lvl">${lvl.name}</b><span class="lvl-bar"><i style="width:${lvl.progress * 100}%"></i></span><small>${lvl.next ? `${lvl.next.xp - state.xp} XP to ${lvl.next.name}` : 'top level'}</small></div>
-    </div>
+    <section class="bento">
+      <div class="tile t-paper"><span class="k">tests passed</span><b class="huge">${r.right}<small>/${r.answered}</small></b><span class="bar dark"><i style="width:${acc * 100}%"></i></span><small>${Math.round(acc * 100)}% accuracy</small></div>
+      <div class="tile t-ink"><span class="k">streak</span><b class="huge">${currentStreak(state)}</b><small>🔥 ${grew ? 'streak +1 today' : 'days in a row'}</small></div>
+      <div class="tile t-cobalt"><span class="k">level</span><b class="huge lvl">${lvl.name}</b><span class="bar"><i style="width:${lvl.progress * 100}%"></i></span><small>${lvl.next ? `${lvl.next.xp - state.xp} XP to ${lvl.next.name}` : 'top level'}</small></div>
+    </section>
     ${levelUp ? `<div class="banner">⬆ Promoted to <b>${lvl.name}</b></div>` : ''}
     ${newly.map(m => `<div class="banner ok">✓ package <b>${pkgName(m.number)}</b> mastered</div>`).join('')}
     <p class="tagline">${r.answered && r.right < r.answered ? 'Failed files are not failures: they simply come back sooner.' : 'Every file you ran moved up a box.'}</p>
