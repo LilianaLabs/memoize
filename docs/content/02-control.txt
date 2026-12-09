@@ -1,0 +1,181 @@
+MODULE 2 | Conditions & loops | Decide and repeat | control
+
+@THEORY ctl-theory
+title: Decide and repeat
+text:
+if / else if / else picks ONE branch, from top to bottom:
+
+    if (total > 200000) { discount = 20; }
+    else if (total > 100000) { discount = 10; }
+    else { discount = 0; }
+
+The condition must be a boolean. Compare with ==, !=, <, >, combine with && (and), || (or), ! (not).
+
+Loops:
+for: when you know how many times. for (int i = 0; i < n; i++)
+while: while a condition is true. Check first, then run.
+do { } while (...): runs at least once, then checks.
+break leaves the loop, continue jumps to the next round.
+
+switch picks a branch by a value. In the classic form each case needs break, otherwise the code falls through into the next case.
+
+Trap: if (x = 5) is an assignment, not a comparison. Comparison is ==.
+
+Trap: a while loop that never changes its variable never ends.
+
+Pro tip: before writing a loop, say out loud: where does it start, when does it stop, what changes each round.
+
+RU: if выбирает одну ветку сверху вниз. for — когда знаешь, сколько раз; while — пока условие верно; do-while — хотя бы раз. В классическом switch без break выполнение «проваливается» дальше.
+@END
+
+@OUTPUT ctl-out1
+title: Discount levels
+skill: if-chain
+code:
+int total = 120000;
+int discount;
+if (total > 200000) {
+    discount = 20;
+} else if (total > 100000) {
+    discount = 10;
+} else {
+    discount = 0;
+}
+System.out.println(discount);
+answer: 10
+hint: Проверки идут сверху вниз. Какая первая окажется верной?
+explain: 120000 не больше 200000, но больше 100000: срабатывает вторая ветка, и остальные уже не проверяются.
+@END
+
+@OUTPUT ctl-out2
+title: Odd numbers only
+skill: for-loop
+code:
+int sum = 0;
+for (int i = 1; i < 10; i += 2) {
+    sum += i;
+}
+System.out.println(sum);
+answer: 25
+hint: Выпиши все значения i: начиная с 1, шаг 2, пока меньше 10.
+explain: i принимает значения 1, 3, 5, 7, 9. Их сумма 25.
+@END
+
+@OUTPUT ctl-out3
+title: How many days until the money runs out?
+skill: while-loop
+code:
+int balance = 100;
+int days = 0;
+while (true) {
+    balance -= 30;
+    days++;
+    if (balance < 0) {
+        break;
+    }
+}
+System.out.println(days);
+answer: 4
+hint: Распиши баланс по дням: 70, 40, ...
+explain: День 1: 70, день 2: 40, день 3: 10, день 4: -20, и break выходит из цикла. Итого 4 дня.
+@END
+
+@OUTPUT ctl-out4
+title: The case without a break
+skill: switch
+code:
+int day = 2;
+switch (day) {
+    case 1:
+        System.out.print("Mon ");
+    case 2:
+        System.out.print("Tue ");
+    case 3:
+        System.out.print("Wed ");
+        break;
+    default:
+        System.out.print("Other ");
+}
+answer: Tue Wed
+hint: Где стоит первый break после case 2?
+explain: switch прыгает в case 2 и печатает "Tue ". break там нет, поэтому выполнение проваливается в case 3: "Wed ". Только там break.
+@END
+
+@OUTPUT ctl-out5
+title: Seats in a hall
+skill: nested-loops
+code:
+int count = 0;
+for (int row = 0; row < 3; row++) {
+    for (int seat = 0; seat < 4; seat++) {
+        count++;
+    }
+}
+System.out.println(count);
+answer: 12
+hint: Сколько раз выполнится внутренний цикл для каждого ряда?
+explain: Для каждого из 3 рядов внутренний цикл проходит 4 места: 3 × 4 = 12. Так обходят таблицы, кинозалы, пиксели картинки.
+@END
+
+@COMPILE ctl-comp1
+title: Equals or assigns?
+skill: conditions
+code:
+int x = 3;
+if (x = 5) {
+    System.out.println("five");
+}
+compiles: no
+hint: Что делает один знак = ?
+explain: Не скомпилируется: x = 5 — присваивание, его результат int, а if нужен boolean. Сравнение пишется двумя знаками: x == 5.
+@END
+
+@BUG ctl-bug1
+title: The loop that never ends
+skill: while-loop
+prompt: This loop prints 0 forever. Find the bug, then compare with the fix.
+code:
+int i = 0;
+while (i < 5) {
+    System.out.println(i);
+}
+fix:
+while (i < 5) {
+    System.out.println(i);
+    i++;
+}
+explain: i никогда не меняется, поэтому условие i < 5 всегда верно. В каждом while должно быть что-то, что приближает конец цикла.
+@END
+
+@CHOICE ctl-choice1
+title: At least once
+prompt: Which loop always runs its body at least one time?
+option: for
+option: while
+option: do-while
+option: for-each
+correct: c
+hint: Где стоит проверка условия: до тела или после?
+explain: do { } while (...) сначала выполняет тело, а потом проверяет условие. Удобно для меню: показать хотя бы один раз, потом спросить, повторить ли.
+@END
+
+@WRITE ctl-write1
+title: Promo labels
+prompt: Print the numbers from 1 to 15. For multiples of 3 print "SALE" instead of the number, for multiples of 5 print "NEW", and for multiples of both print "SALE NEW". (A shop version of the classic FizzBuzz exam task.)
+hint: Сначала проверяй «делится и на 3, и на 5», иначе до этой ветки дело не дойдёт.
+solution:
+for (int i = 1; i <= 15; i++) {
+    if (i % 3 == 0 && i % 5 == 0) {
+        System.out.println("SALE NEW");
+    } else if (i % 3 == 0) {
+        System.out.println("SALE");
+    } else if (i % 5 == 0) {
+        System.out.println("NEW");
+    } else {
+        System.out.println(i);
+    }
+}
+check: The loop goes from 1 to 15 including 15: i <= 15
+check: The "both" check comes first
+check: % 3 == 0 means "divides by 3"
+@END

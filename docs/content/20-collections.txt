@@ -1,0 +1,154 @@
+MODULE 20 | Collections: ArrayList & HashMap | Lists that grow and dictionaries | collections
+
+@THEORY col-theory
+title: Lists that grow, and dictionaries
+text:
+An array has a fixed size. Real programs need lists that grow: a shopping cart, a queue, a playlist.
+
+    ArrayList<String> cart = new ArrayList<>();
+    cart.add("milk");
+    cart.get(0);  cart.size();  cart.remove("milk");
+
+A HashMap stores pairs key → value, like a dictionary or a phone book:
+
+    HashMap<String, Integer> stock = new HashMap<>();
+    stock.put("apple", 5);
+    stock.get("apple");          // 5
+    stock.getOrDefault("kiwi", 0);
+
+Both live in java.util, so you need import java.util.ArrayList; and import java.util.HashMap;
+The type inside <> must be a class: ArrayList<Integer>, not ArrayList<int>. Java converts int ↔ Integer automatically.
+
+Trap: on an ArrayList<Integer>, remove(1) removes the element at INDEX 1, not the number 1.
+Trap: put with an existing key REPLACES the old value.
+
+Pro tip: array for a fixed amount, ArrayList for "add as you go", HashMap for "find by name".
+
+RU: ArrayList — растущий список, HashMap — словарь «ключ → значение». Внутри <> только классы (Integer, не int). remove(1) у списка чисел удаляет по индексу.
+@END
+
+@OUTPUT col-out1
+title: Shopping cart
+skill: arraylist
+code:
+import java.util.ArrayList;
+
+// in main:
+ArrayList<String> cart = new ArrayList<>();
+cart.add("milk");
+cart.add("bread");
+cart.add("milk");
+cart.remove("milk");
+System.out.println(cart + " " + cart.size());
+answer: [bread, milk] 2
+hint: remove("milk") удаляет все молоко или одно?
+explain: remove по значению удаляет только ПЕРВОЕ совпадение. Остаются bread и второе milk. Список печатается в квадратных скобках через запятую.
+@END
+
+@OUTPUT col-out2
+title: Warehouse stock
+skill: hashmap
+code:
+import java.util.HashMap;
+
+// in main:
+HashMap<String, Integer> stock = new HashMap<>();
+stock.put("apple", 5);
+stock.put("pear", 2);
+stock.put("apple", stock.get("apple") + 3);
+System.out.println(stock.get("apple") + " " + stock.size());
+answer: 8 2
+hint: Третий put — новая пара или замена старой?
+explain: Ключ "apple" уже есть, поэтому put заменяет значение: 5 + 3 = 8. Ключей по-прежнему два: apple и pear.
+@END
+
+@COMPILE col-comp1
+title: A list of plain numbers
+skill: generics
+code:
+import java.util.ArrayList;
+
+// in main:
+ArrayList<int> scores = new ArrayList<>();
+compiles: no
+hint: Что можно писать внутри угловых скобок?
+explain: Не скомпилируется: в <> нужен класс, а int — примитив. Правильно ArrayList<Integer>. Java сама превращает int в Integer и обратно (autoboxing).
+@END
+
+@OUTPUT col-out3
+title: Remove one (index or value?)
+skill: arraylist
+code:
+import java.util.ArrayList;
+
+// in main:
+ArrayList<Integer> nums = new ArrayList<>();
+nums.add(10);
+nums.add(20);
+nums.add(30);
+nums.remove(1);
+System.out.println(nums);
+answer: [10, 30]
+hint: 1 — это индекс или значение?
+explain: Для ArrayList<Integer> вызов remove(1) понимается как «удалить элемент с индексом 1», то есть 20. Чтобы удалить само число 1, пишут remove(Integer.valueOf(1)).
+@END
+
+@OUTPUT col-out4
+title: Word counter
+skill: hashmap
+code:
+import java.util.HashMap;
+
+// in main:
+String[] words = { "java", "code", "java", "tea", "java" };
+HashMap<String, Integer> count = new HashMap<>();
+for (String w : words) {
+    count.put(w, count.getOrDefault(w, 0) + 1);
+}
+System.out.println(count.get("java") + " " + count.get("tea"));
+answer: 3 1
+hint: getOrDefault возвращает 0, если слова ещё нет.
+explain: Классический приём подсчёта: для каждого слова берём текущее число (или 0) и прибавляем 1. "java" встречается 3 раза, "tea" один раз. Так считают слова, заказы, голоса.
+@END
+
+@CHOICE col-choice1
+title: Find by name
+prompt: You need to find a student's phone number by their name, fast. Which structure fits best?
+option: int[]
+option: ArrayList<String>
+option: HashMap<String, String>
+option: String
+correct: c
+hint: «Найти по имени» — это ключ → значение.
+explain: HashMap хранит пары «имя → телефон» и находит значение по ключу сразу, без перебора всего списка.
+@END
+
+@WRITE col-write1
+title: Library desk
+prompt: Create an ArrayList<String> of 3 book titles and a HashMap<String, String> "book → reader". Lend one book to "Ali" with put. Print every book with a for-each loop, adding " (taken by Ali)" next to the lent one.
+hint: Внутри цикла проверяй loans.containsKey(book).
+solution:
+import java.util.ArrayList;
+import java.util.HashMap;
+
+// in main:
+ArrayList<String> books = new ArrayList<>();
+books.add("Clean Code");
+books.add("Head First Java");
+books.add("Effective Java");
+
+HashMap<String, String> loans = new HashMap<>();
+loans.put("Head First Java", "Ali");
+
+for (String book : books) {
+    if (loans.containsKey(book)) {
+        System.out.println(book + " (taken by " + loans.get(book) + ")");
+    } else {
+        System.out.println(book);
+    }
+}
+check: Both imports are at the top
+check: The list and the map have their types in <>
+check: The loop is a for-each over books
+check: Only "Head First Java" shows who took it
+@END

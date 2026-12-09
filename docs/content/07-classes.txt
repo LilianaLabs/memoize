@@ -1,4 +1,4 @@
-MODULE 3 | Classes & objects | A class is the blueprint, an object is the house
+MODULE 7 | Classes & objects | A class is the blueprint, an object is the house | classes
 
 @THEORY cls-theory
 title: Blueprint and house

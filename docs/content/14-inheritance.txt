@@ -1,0 +1,199 @@
+MODULE 14 | Inheritance: extends & super | A child class gets what the parent has | inheritance
+
+@THEORY inh-theory
+title: A child gets what the parent has
+text:
+Inheritance lets one class build on another:
+
+    class Account { ... }
+    class SavingsAccount extends Account { ... }
+
+SavingsAccount IS AN Account: it gets the parent's fields and methods and adds its own.
+Check with the "is-a" test: a Car is a Vehicle (yes). An Engine is a Car (no, a car HAS an engine).
+
+Constructors are NOT inherited. The child calls the parent constructor with super(...), and it must be the first statement.
+If you write no super(...), Java silently adds super() with no arguments. If the parent has no such constructor, it is a compile error.
+
+Constructors run from the top down: first the parent part of the object is built, then the child part.
+
+A class can extend only ONE class. Every class you write already extends Object.
+
+Trap: private fields are inherited but not visible in the child. Use a getter, or protected.
+
+Pro tip: do not inherit just to reuse code. Inherit when the is-a sentence sounds true.
+
+RU: extends — «является». Конструкторы не наследуются, родительский вызывается через super(...) первой строкой. Сначала строится родитель, потом ребёнок.
+@END
+
+@OUTPUT inh-out1
+title: Who is built first?
+skill: ctor-order
+code:
+class Vehicle {
+    Vehicle() { System.out.print("Vehicle "); }
+}
+
+class Car extends Vehicle {
+    Car() { System.out.print("Car "); }
+}
+
+// in main:
+new Car();
+answer: Vehicle Car
+hint: Что Java тайно добавляет в начало конструктора Car?
+explain: В начало Car() Java сама вставляет super(). Поэтому сначала строится родительская часть (печатается "Vehicle "), а потом детская ("Car ").
+@END
+
+@COMPILE inh-comp1
+title: The missing super
+skill: super-call
+code:
+class Account {
+    double balance;
+
+    Account(double balance) {
+        this.balance = balance;
+    }
+}
+
+class SavingsAccount extends Account {
+    double rate;
+
+    SavingsAccount(double rate) {
+        this.rate = rate;
+    }
+}
+compiles: no
+hint: Какой super(...) Java вставит в конструктор SavingsAccount? Есть ли такой конструктор у Account?
+explain: Не скомпилируется. Java добавляет super() без аргументов, а у Account есть только Account(double). Нужно явно написать super(0) или super(startBalance) первой строкой.
+@END
+
+@COMPILE inh-comp2
+title: The salary behind the wall
+skill: private-inherit
+code:
+class Employee {
+    private double salary = 1000;
+}
+
+class Manager extends Employee {
+    double bonus() {
+        return salary * 0.2;
+    }
+}
+compiles: no
+hint: Наследник получает private-поле. А видит ли он его?
+explain: Не скомпилируется: "salary has private access in Employee". private закрывает поле даже от наследников. Решения: геттер getSalary() в Employee или модификатор protected.
+@END
+
+@OUTPUT inh-out2
+title: A book is a product
+skill: inherit-members
+code:
+class Product {
+    String name = "item";
+
+    String label() {
+        return "Product: " + name;
+    }
+}
+
+class Book extends Product {
+    Book() {
+        name = "Java Basics";
+    }
+}
+
+// in main:
+Book b = new Book();
+System.out.println(b.label());
+answer: Product: Java Basics
+hint: Метод label() написан в Product. Чьё поле name он читает?
+explain: Book наследует и поле name, и метод label(). Конструктор Book меняет name на "Java Basics", а label() читает это же поле того же объекта.
+@END
+
+@CHOICE inh-choice1
+title: What does not come with extends?
+prompt: Which of these is NOT inherited by a subclass?
+option: public methods
+option: protected fields
+option: constructors
+option: static methods
+correct: c
+hint: Что всегда вызывают через super(...), а не получают даром?
+explain: Конструкторы не наследуются: у каждого класса свои, а родительский вызывают через super(...). Методы и поля наследуются (private — тоже, но они скрыты).
+@END
+
+@CHOICE inh-choice2
+title: The is-a test
+prompt: Which extends makes sense?
+option: class Engine extends Car
+option: class Cat extends Animal
+option: class Wheel extends Bicycle
+option: class Library extends Book
+correct: b
+hint: Проговори вслух: «X является Y?»
+explain: Кошка является животным — да. Двигатель не является машиной, у машины ЕСТЬ двигатель: это поле, а не наследование. То же с колесом и библиотекой.
+@END
+
+@BUG inh-bug1
+title: Two parents
+skill: inherit-rules
+prompt: Tap the line that does not compile.
+line: 4
+code:
+class Animal { }
+class Pet { }
+
+class Dog extends Animal, Pet { }
+fix:
+class Dog extends Animal { }
+// one parent only; for "can do" abilities use interfaces
+explain: В Java у класса только один родитель. Несколько «умений» подключают через интерфейсы: class Dog extends Animal implements Pet, если Pet — интерфейс.
+@END
+
+@WRITE inh-write1
+title: Bank, stage 2: savings
+prompt: Write a class Account with a private double balance, a constructor Account(double balance), deposit(double) and getBalance(). Then write SavingsAccount extends Account with a double rate, a constructor SavingsAccount(double balance, double rate) that calls super, and addInterest() that deposits balance * rate.
+hint: В addInterest используй getBalance() и deposit(...): напрямую к balance наследник не доберётся.
+solution:
+class Account {
+    private double balance;
+
+    Account(double balance) {
+        this.balance = balance;
+    }
+
+    void deposit(double amount) {
+        if (amount > 0) {
+            balance += amount;
+        }
+    }
+
+    double getBalance() {
+        return balance;
+    }
+}
+
+class SavingsAccount extends Account {
+    private double rate;
+
+    SavingsAccount(double balance, double rate) {
+        super(balance);
+        this.rate = rate;
+    }
+
+    void addInterest() {
+        deposit(getBalance() * rate);
+    }
+}
+
+// in main:
+SavingsAccount s = new SavingsAccount(1000, 0.05);
+s.addInterest();
+System.out.println(s.getBalance());
+check: SavingsAccount extends Account
+check: super(balance) is the first line of the child constructor
+check: The child does not touch balance directly: it uses getBalance() and deposit()
+check: It prints 1050.0
+@END

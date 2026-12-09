@@ -1,0 +1,210 @@
+MODULE 17 | Interfaces | A contract: what a class can do | interfaces
+
+@THEORY itf-theory
+title: A contract: what a class can do
+text:
+An interface lists what a class CAN DO, without saying how.
+
+    interface Payable {
+        double amount();
+    }
+    class Invoice implements Payable {
+        public double amount() { return 150.5; }
+    }
+
+Methods in an interface are public and abstract by default. The class that implements them must make them public.
+A class can implement MANY interfaces but extend only ONE class: class Triathlete implements Swimmer, Runner.
+Fields in an interface are constants: public static final, whether you write it or not.
+Since Java 8 an interface can have default methods with a body.
+
+You cannot create an interface with new. But a variable can have an interface type: Payable p = new Invoice();
+
+Abstract class = "what you ARE" (shared code and state). Interface = "what you CAN DO" (a role, an ability).
+
+Trap: forgetting public when implementing. void print() inside the class is weaker than the interface's public void print(): compile error.
+
+Pro tip: write code against interfaces (Payable p) and you can swap the real class later without touching the rest of the program.
+
+RU: интерфейс — контракт «что умеет класс». Методы по умолчанию public abstract, поля — константы. Реализовать можно много интерфейсов, наследовать — один класс.
+@END
+
+@OUTPUT itf-out1
+title: Something payable
+skill: interface-type
+code:
+interface Payable {
+    double amount();
+}
+
+class Invoice implements Payable {
+    public double amount() { return 150.5; }
+}
+
+// in main:
+Payable p = new Invoice();
+System.out.println(p.amount());
+answer: 150.5
+hint: Переменная типа интерфейса, объект — Invoice.
+explain: Через переменную типа Payable можно вызвать всё, что обещает интерфейс. Выполняется реализация настоящего объекта Invoice.
+@END
+
+@COMPILE itf-comp1
+title: The quiet implementation
+skill: interface-public
+code:
+interface Printable {
+    void print();
+}
+
+class Ticket implements Printable {
+    void print() {
+        System.out.println("ticket");
+    }
+}
+compiles: no
+hint: Какой доступ у методов интерфейса по умолчанию?
+explain: Не скомпилируется. В интерфейсе print() автоматически public, а в Ticket он без модификатора, то есть слабее. Нужно public void print(). Это самая частая ошибка с интерфейсами.
+@END
+
+@COMPILE itf-comp2
+title: Swim and run
+skill: interface-many
+code:
+interface Swimmer { void swim(); }
+interface Runner { void run(); }
+
+class Triathlete implements Swimmer, Runner {
+    public void swim() { }
+    public void run() { }
+}
+compiles: yes
+hint: Сколько интерфейсов может реализовать класс?
+explain: Скомпилируется. Класс может реализовать сколько угодно интерфейсов, через запятую. Наследовать при этом можно только один класс.
+@END
+
+@OUTPUT itf-out2
+title: A greeting by default
+skill: default-method
+code:
+interface Greeter {
+    String name();
+
+    default String greet() {
+        return "Hi, " + name();
+    }
+}
+
+class Bot implements Greeter {
+    public String name() { return "Memo"; }
+}
+
+// in main:
+System.out.println(new Bot().greet());
+answer: Hi, Memo
+hint: Bot не пишет greet() сам. Откуда он берётся?
+explain: greet() — default-метод: у него есть тело прямо в интерфейсе, и все реализующие классы получают его даром. Внутри он вызывает name(), которую реализовал Bot.
+@END
+
+@COMPILE itf-comp3
+title: Change the limit
+skill: interface-constants
+code:
+interface Limits {
+    int MAX_USERS = 10;
+}
+
+// in main:
+Limits.MAX_USERS = 20;
+compiles: no
+hint: Какие модификаторы у поля в интерфейсе, даже если их не написать?
+explain: Не скомпилируется: "cannot assign a value to final variable MAX_USERS". Поля интерфейса всегда public static final — это константы.
+@END
+
+@CHOICE itf-choice1
+title: Many and one
+prompt: A class can implement several ____ but extend only one ____.
+option: classes / interface
+option: interfaces / class
+option: packages / class
+option: methods / constructor
+correct: b
+hint: Вспомни class Dog extends Animal implements Pet, Trainable.
+explain: Интерфейсов сколько угодно, родительский класс — только один. Поэтому «умения» (умеет плавать, умеет платить) делают интерфейсами.
+@END
+
+@OUTPUT itf-out3
+title: Discount rules
+skill: interface-type
+code:
+interface Discount {
+    int apply(int price);
+}
+
+class NoDiscount implements Discount {
+    public int apply(int price) { return price; }
+}
+
+class HalfPrice implements Discount {
+    public int apply(int price) { return price / 2; }
+}
+
+// in main:
+Discount[] rules = { new NoDiscount(), new HalfPrice() };
+for (Discount d : rules) {
+    System.out.print(d.apply(9) + " ");
+}
+answer: 9 4
+hint: 9 / 2 для int — сколько?
+explain: Первое правило возвращает цену как есть — 9. Второе делит пополам, а 9 / 2 для целых чисел — 4: дробная часть отбрасывается. Так интернет-магазины подключают разные скидки, не меняя код корзины.
+@END
+
+@BUG itf-bug1
+title: A sensor out of thin air
+skill: interface-new
+prompt: Tap the line that does not compile.
+line: 6
+code:
+interface Sensor {
+    double read();
+}
+
+// in main:
+Sensor s = new Sensor();
+fix:
+class Thermometer implements Sensor {
+    public double read() { return 21.5; }
+}
+Sensor s = new Thermometer();
+explain: Интерфейс — только контракт, объекта «сенсор вообще» не бывает. Нужен класс, который реализует Sensor, и создаётся уже он.
+@END
+
+@WRITE itf-write1
+title: Smart home
+prompt: Write an interface Switchable with on(), off() and isOn(). Write a class Lamp that implements it with a private boolean. In main, use a Switchable variable: turn the lamp on, print isOn(), turn it off, print isOn() again.
+hint: Не забудь public у всех трёх методов в Lamp.
+solution:
+interface Switchable {
+    void on();
+    void off();
+    boolean isOn();
+}
+
+class Lamp implements Switchable {
+    private boolean lit;
+
+    public void on() { lit = true; }
+    public void off() { lit = false; }
+    public boolean isOn() { return lit; }
+}
+
+// in main:
+Switchable s = new Lamp();
+s.on();
+System.out.println(s.isOn());
+s.off();
+System.out.println(s.isOn());
+check: Lamp implements Switchable and all three methods are public
+check: The variable type is the interface: Switchable s
+check: The state is a private field inside Lamp
+check: It prints true, then false
+@END

@@ -1,4 +1,4 @@
-MODULE 8 | Files & packages | Where classes live and how they find each other
+MODULE 12 | Files & packages | Where classes live and how they find each other | packages
 
 @THEORY pkg-theory
 title: Where classes live

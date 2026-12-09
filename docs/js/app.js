@@ -19,7 +19,7 @@ const TYPE_LABEL = {
   THEORY: 'Theory', OUTPUT: 'Trace the output', COMPILE: 'Will it compile?', CHOICE: 'Choose',
   BUG: 'Find the bug', PARSONS: 'Build the code', WRITE: 'Write it',
 };
-const PKG = { 1: 'scanner', 2: 'arrays', 3: 'classes', 4: 'constructors', 5: 'access', 6: 'statics', 7: 'calling', 8: 'packages' };
+const PKG = {}; // module number → package name, filled from the course files
 
 // ── helpers ───────────────────────────────────────────────
 
@@ -100,7 +100,7 @@ function render() {
   const card = view.kind === 'task' ? run.queue[run.index] : null;
   const primary = primaryAction();
 
-  app.innerHTML = `<div class="ide ${treeOpen ? 'tree-open' : ''}">
+  app.innerHTML = `<div class="ide view-${view.kind} ${treeOpen ? 'tree-open' : ''}">
     <header class="titlebar">
       <button class="tb-btn menu" data-act="tree" aria-label="Project">☰</button>
       <span class="lights"><i></i><i></i><i></i></span>
@@ -164,7 +164,6 @@ function treeHtml() {
   return `<h4>Project</h4>
     <button class="node root" data-act="home"><span class="arrow">▾</span><span class="pk">📁</span><span class="nm">src</span></button>
     ${mods}
-    <div class="node soon"><span class="arrow">▸</span><span class="pk">▣</span><span class="nm">inheritance</span><small>soon</small></div>
     <div class="node soon"><span class="arrow">▸</span><span class="pk">▣</span><span class="nm">thinking</span><small>soon</small></div>
     <h4>Tools</h4>
     <button class="node" data-act="memory"><span class="arrow"></span><span class="pk">◎</span><span class="nm">Memory.md</span></button>
@@ -201,30 +200,45 @@ function mainHtml() {
   }
 }
 
+// Hand-drawn style decorations (inline SVG, no images to download)
+const scribble = (cls = '') => `<svg class="scribble ${cls}" viewBox="0 0 120 70" aria-hidden="true"><path d="M6 52 C 26 10, 58 6, 66 30 C 72 48, 50 56, 46 40 C 42 24, 74 14, 104 22"/><path d="M92 12 L106 22 L92 32"/></svg>`;
+const sticker = text => `<svg class="sticker" viewBox="0 0 120 120" aria-hidden="true"><defs><path id="st-c" d="M60,60 m-45,0 a45,45 0 1,1 90,0 a45,45 0 1,1 -90,0"/></defs><circle cx="60" cy="60" r="58" class="st-bg"/><g class="st-spin"><text class="st-text"><textPath href="#st-c" textLength="280" lengthAdjust="spacingAndGlyphs">${text}</textPath></text></g><path class="st-mark" d="M42 66 C 50 46, 70 44, 76 58 M70 48 L78 58 L66 62"/></svg>`;
+
 function welcomeHtml() {
   const waiting = E.countWaiting(course, state, state.session + 1);
   const lvl = E.levelFor(state.xp);
+  const day = dailyXp(state), goal = state.settings.dailyGoal;
   const hard = E.allCards(course).map(c => ({ c, p: E.progressOf(state, c.id) })).filter(x => x.p.wrong > 0)
     .sort((a, b) => b.p.wrong - a.p.wrong).slice(0, 4);
   const mods = course.map(mod => {
     const m = E.mastery(mod, state);
-    return `<button class="mod-row" data-module="${mod.number}"><span class="pk">▣</span><span class="nm">${pkgName(mod.number)}</span><span class="ttl">${escapeHtml(mod.title)}</span><span class="bar"><i style="width:${m * 100}%"></i></span><span class="pct">${Math.round(m * 100)}%</span></button>`;
+    const done = m >= E.UNLOCK;
+    return `<button class="mod-tile ${done ? 'done' : m > 0 ? 'active' : ''}" data-module="${mod.number}">
+      <span class="mt-top"><span class="mt-pkg">${pkgName(mod.number)}</span><span class="mt-num">${String(mod.number).padStart(2, '0')}</span></span>
+      <span class="mt-title">${escapeHtml(mod.title)}</span>
+      <span class="mt-bottom"><span class="bar"><i style="width:${m * 100}%"></i></span><b>${done ? '✓' : Math.round(m * 100) + '%'}</b></span>
+    </button>`;
   }).join('');
   return `<article class="page welcome">
-    <h1 class="logo">memoize<span class="cursor">_</span></h1>
-    <p class="tagline">java you won't forget</p>
-    <div class="cta">
-      <button class="big-run" data-act="start" ${waiting ? '' : 'disabled'}>▶ ${waiting ? 'Run session' : 'All caught up ✓'}</button>
-      <span>${waiting ? `${waiting} files waiting · about ${Math.max(1, Math.round(waiting * 0.6))} min` : 'Cards come back on their own schedule.'}</span>
-    </div>
-    <div class="stat-row">
-      <div class="stat"><span class="k">streak</span><b>🔥 ${currentStreak(state)}</b><small>days in a row</small></div>
-      <div class="stat"><span class="k">today</span><b>${ring(dailyXp(state) / state.settings.dailyGoal, 30, 4)} ${dailyXp(state)}</b><small>of ${state.settings.dailyGoal} XP</small></div>
-      <div class="stat"><span class="k">level</span><b class="lvl">${lvl.name}</b><span class="lvl-bar"><i style="width:${lvl.progress * 100}%"></i></span><small>${lvl.next ? `${lvl.next.xp - state.xp} XP to ${lvl.next.name}` : 'top level'}</small></div>
-    </div>
-    <h2>## src</h2>
-    <div class="mods">${mods}</div>
-    ${hard.length ? `<h2>## Known bugs <small>(your hardest files)</small></h2><ul class="bugs">${hard.map(({ c, p }) => `<li><span class="err">✘ ${p.wrong}</span> ${pkgName(c.module)}/${escapeHtml(fileName(c))}</li>`).join('')}</ul>` : ''}
+    <section class="hero">
+      <div class="hero-pills"><span class="pill">v0.5</span><span class="pill">java core</span><span class="pill solid">spaced repetition</span></div>
+      <h1 class="mega">MEMOIZE<span class="cursor">_</span></h1>
+      <p class="hero-sub">java you <em>won't</em> forget</p>
+      <div class="hero-cta">
+        <button class="big-run" data-act="start" ${waiting ? '' : 'disabled'}>▶ ${waiting ? 'Run session' : 'All caught up'}</button>
+        ${scribble()}
+        <span class="cta-note">${waiting ? `<b>${waiting}</b> files waiting<br>about ${Math.max(1, Math.round(waiting * 0.6))} min` : 'cards come back<br>on their own schedule'}</span>
+      </div>
+      ${sticker('JAVA YOU WON&#39;T FORGET • JAVA YOU WON&#39;T FORGET • ')}
+    </section>
+    <section class="bento">
+      <div class="tile t-ink"><span class="k">streak</span><b class="huge">${currentStreak(state)}</b><small>🔥 days in a row</small></div>
+      <div class="tile t-paper"><span class="k">today</span><b class="huge">${day}<small>/${goal}</small></b><span class="bar dark"><i style="width:${Math.min(1, day / goal) * 100}%"></i></span><small>XP daily goal</small></div>
+      <div class="tile t-cobalt"><span class="k">level</span><b class="huge lvl">${lvl.name}</b><span class="bar"><i style="width:${lvl.progress * 100}%"></i></span><small>${lvl.next ? `${lvl.next.xp - state.xp} XP to ${lvl.next.name}` : 'top level'}</small></div>
+    </section>
+    <h2 class="sec">src/ <small>${course.length} packages</small></h2>
+    <div class="mod-grid">${mods}</div>
+    ${hard.length ? `<h2 class="sec">known bugs <small>your hardest files</small></h2><ul class="bugs">${hard.map(({ c, p }) => `<li><span class="err">✘ ${p.wrong}</span> ${pkgName(c.module)}/${escapeHtml(fileName(c))}</li>`).join('')}</ul>` : ''}
     <p class="kbd"><kbd>Enter</kbd> run / next · <kbd>1</kbd>–<kbd>4</kbd> choose · <kbd>y</kbd>/<kbd>n</kbd> compiles · <kbd>?</kbd> hint</p>
   </article>`;
 }
@@ -346,7 +360,7 @@ function settingsHtml() {
     ${t('vibration', 'vibration', 'On Android phones')}
     <label class="set"><span><code>"dailyGoal"</code>: XP per day</span><select data-goal>${[30, 50, 100, 150].map(g => `<option ${g === s.dailyGoal ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
     <h2>## Install on your phone</h2><p>iPhone: Safari → Share → Add to Home Screen. Android: Chrome menu → Install app.</p>
-    <h2>## About</h2><p>Memoize v0.4. A Java trainer I made for myself, built with AI as my teacher. Progress stays only on this device.</p>
+    <h2>## About</h2><p>Memoize v0.5. A Java trainer I made for myself, built with AI as my teacher. Progress stays only on this device.</p>
     <button class="ghost-btn danger" data-act="reset">Reset all progress</button></article>`;
 }
 
@@ -622,14 +636,17 @@ function finishSession() {
   openTab('report', 'BuildReport.md', 'md');
   view = {
     kind: 'report', html: `<article class="page report">
-    <p class="crumb">session ${r.session}</p>
-    <h1 class="${acc >= 0.8 ? 'ok' : ''}">${r.answered ? (acc >= 0.8 ? 'BUILD SUCCESSFUL' : 'BUILD FINISHED') : 'SESSION CLOSED'}</h1>
-    <div class="big-xp">+<span data-count="${r.xp}">0</span> XP</div>
-    <div class="stat-row">
-      <div class="stat"><span class="k">tests passed</span><b>${ring(acc, 34, 4)} ${r.right}/${r.answered}</b><small>${Math.round(acc * 100)}% accuracy</small></div>
-      <div class="stat"><span class="k">streak</span><b class="${grew ? 'grow' : ''}">🔥 ${currentStreak(state)}</b><small>${grew ? 'streak +1 today' : 'days in a row'}</small></div>
-      <div class="stat"><span class="k">level</span><b class="lvl">${lvl.name}</b><span class="lvl-bar"><i style="width:${lvl.progress * 100}%"></i></span><small>${lvl.next ? `${lvl.next.xp - state.xp} XP to ${lvl.next.name}` : 'top level'}</small></div>
-    </div>
+    <section class="hero ${acc >= 0.8 ? 'win' : ''}">
+      <div class="hero-pills"><span class="pill">session ${r.session}</span><span class="pill lime">${r.right}/${r.answered} passed</span></div>
+      <h1 class="mega small">${r.answered ? (acc >= 0.8 ? 'BUILD<br>SUCCESSFUL' : 'BUILD<br>FINISHED') : 'SESSION<br>CLOSED'}</h1>
+      <div class="big-xp">+<span data-count="${r.xp}">0</span> XP</div>
+      ${sticker(acc >= 0.8 ? 'CLEAN BUILD • NICE WORK • ' : 'BUGS COME BACK SOONER • ')}
+    </section>
+    <section class="bento">
+      <div class="tile t-paper"><span class="k">tests passed</span><b class="huge">${r.right}<small>/${r.answered}</small></b><span class="bar dark"><i style="width:${acc * 100}%"></i></span><small>${Math.round(acc * 100)}% accuracy</small></div>
+      <div class="tile t-ink"><span class="k">streak</span><b class="huge">${currentStreak(state)}</b><small>🔥 ${grew ? 'streak +1 today' : 'days in a row'}</small></div>
+      <div class="tile t-cobalt"><span class="k">level</span><b class="huge lvl">${lvl.name}</b><span class="bar"><i style="width:${lvl.progress * 100}%"></i></span><small>${lvl.next ? `${lvl.next.xp - state.xp} XP to ${lvl.next.name}` : 'top level'}</small></div>
+    </section>
     ${levelUp ? `<div class="banner">⬆ Promoted to <b>${lvl.name}</b></div>` : ''}
     ${newly.map(m => `<div class="banner ok">✓ package <b>${pkgName(m.number)}</b> mastered</div>`).join('')}
     <p class="tagline">${r.answered && r.right < r.answered ? 'Failed files are not failures: they simply come back sooner.' : 'Every file you ran moved up a box.'}</p>
@@ -667,7 +684,8 @@ async function init() {
   setSound(state.settings.sound);
   try {
     course = await loadCourse();
-    log('<span class="muted">Memoize v0.4 · course loaded: ' + course.length + ' packages, ' + E.allCards(course).length + ' files</span>');
+    for (const m of course) if (m.pkg) PKG[m.number] = m.pkg;
+    log('<span class="muted">Memoize v0.5 · course loaded: ' + course.length + ' packages, ' + E.allCards(course).length + ' files</span>');
     render();
   } catch (err) {
     app.innerHTML = `<p style="padding:20px">Could not load the course. ${escapeHtml(String(err))}</p>`;

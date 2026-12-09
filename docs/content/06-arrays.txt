@@ -1,4 +1,4 @@
-MODULE 2 | Arrays | Many values in one variable
+MODULE 6 | Arrays | Many values in one variable | arrays
 
 @THEORY arr-theory
 title: Many values in one variable

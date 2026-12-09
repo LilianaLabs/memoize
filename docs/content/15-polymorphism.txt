@@ -1,0 +1,223 @@
+MODULE 15 | Overriding & polymorphism | One call, many behaviours | polymorphism
+
+@THEORY pol-theory
+title: One call, many behaviours
+text:
+Overriding = a subclass writes its OWN version of a parent method with the SAME signature.
+
+    class Delivery { double cost() { return 10; } }
+    class Express extends Delivery { @Override double cost() { return 25; } }
+
+Polymorphism: a parent-type variable can hold a child object, and Java runs the method of the REAL object at run time.
+
+    Delivery d = new Express();
+    d.cost();   // 25: the Express version runs
+
+Two rules to remember:
+The variable type decides WHAT you may call (checked by the compiler).
+The object type decides WHICH version runs (decided at run time).
+
+super.cost() inside the child calls the parent's version.
+You cannot override private, static or final methods, and you cannot make access weaker (public → package-private).
+
+Trap: write @Override above every overriding method. Without it, a typo like proces() silently creates a NEW method instead of overriding.
+
+Pro tip: overloading = same name, different parameters, chosen at compile time. Overriding = same signature in a subclass, chosen at run time.
+
+RU: переопределение — своя версия метода в наследнике. Тип переменной решает, что можно вызвать, а настоящий объект — чья версия выполнится.
+@END
+
+@OUTPUT pol-out1
+title: Express delivery
+skill: dynamic-dispatch
+code:
+class Delivery {
+    double cost() { return 10; }
+}
+
+class Express extends Delivery {
+    @Override
+    double cost() { return 25; }
+}
+
+// in main:
+Delivery d = new Express();
+System.out.println(d.cost());
+answer: 25.0
+hint: Тип переменной — Delivery. А какой объект создан через new?
+explain: Объект на самом деле Express, поэтому выполняется его версия cost(). Тип переменной важен только компилятору. И не забудь: double печатается с точкой — 25.0.
+@END
+
+@COMPILE pol-comp1
+title: The method the variable does not know
+skill: static-type
+code:
+class Employee {
+    void work() { }
+}
+
+class Developer extends Employee {
+    void code() { }
+}
+
+// in main:
+Employee e = new Developer();
+e.code();
+compiles: no
+hint: Что компилятор знает о переменной e? Только её тип.
+explain: Не скомпилируется: в классе Employee нет метода code(). Компилятор смотрит на тип переменной, а не на объект. Чтобы вызвать code(), нужна переменная типа Developer или приведение ((Developer) e).code().
+@END
+
+@OUTPUT pol-out2
+title: A row of shapes
+skill: dynamic-dispatch
+code:
+class Shape {
+    String name() { return "shape"; }
+}
+
+class Circle extends Shape {
+    String name() { return "circle"; }
+}
+
+class Square extends Shape {
+    String name() { return "square"; }
+}
+
+// in main:
+Shape[] shapes = { new Circle(), new Shape(), new Square() };
+for (Shape s : shapes) {
+    System.out.print(s.name() + " ");
+}
+answer: circle shape square
+hint: Для каждого элемента массива смотри, какой объект там лежит на самом деле.
+explain: Массив типа Shape, но объекты разные. На каждом шаге выполняется версия name() настоящего объекта. Именно так работают игры, графические редакторы и платёжные системы: один цикл, разное поведение.
+@END
+
+@OUTPUT pol-out3
+title: Parent first, then extra
+skill: super-method
+code:
+class Notification {
+    String text() { return "Hello"; }
+}
+
+class SmsNotification extends Notification {
+    @Override
+    String text() {
+        return super.text() + " via SMS";
+    }
+}
+
+// in main:
+System.out.println(new SmsNotification().text());
+answer: Hello via SMS
+hint: super.text() — это чья версия метода?
+explain: super.text() вызывает родительскую версию и получает "Hello", а наследник дописывает своё. Так расширяют поведение, не копируя код родителя.
+@END
+
+@COMPILE pol-comp2
+title: The typo that @Override catches
+skill: override-annotation
+code:
+class Payment {
+    void process() { }
+}
+
+class CardPayment extends Payment {
+    @Override
+    void proces() { }
+}
+compiles: no
+hint: Есть ли у Payment метод с именем proces?
+explain: Не скомпилируется: "method does not override or implement a method from a supertype". Без @Override код бы скомпилировался, но получился бы новый метод proces(), и вызов process() молча шёл бы в родителя. @Override ловит такую опечатку сразу.
+@END
+
+@CHOICE pol-choice1
+title: Compile time or run time?
+prompt: Which one is decided at RUN time, by the real object?
+option: overloading
+option: overriding
+option: both
+option: neither
+correct: b
+hint: Перегрузку выбирает компилятор по аргументам. А переопределение?
+explain: Переопределение (overriding) выбирается во время работы программы по настоящему объекту. Перегрузку (overloading) выбирает компилятор заранее, по типам аргументов.
+@END
+
+@BUG pol-bug1
+title: A quieter switch
+skill: override-rules
+prompt: Tap the line that does not compile.
+line: 6
+code:
+class Device {
+    public void turnOn() { }
+}
+
+class Lamp extends Device {
+    void turnOn() { }
+}
+fix:
+public void turnOn() { }
+explain: Переопределяющий метод не может быть «закрытее» родительского. Родитель обещал всем public turnOn(), а наследник сделал его доступным только в пакете. Это ошибка: "attempting to assign weaker access privileges".
+@END
+
+@OUTPUT pol-mix1
+title: The constructor that called too early (mix)
+skill: ctor-order
+link: inh-out1
+code:
+class Base {
+    Base() {
+        System.out.print(describe() + " ");
+    }
+
+    String describe() { return "base"; }
+}
+
+class Derived extends Base {
+    String label = "derived";
+
+    @Override
+    String describe() { return label; }
+}
+
+// in main:
+new Derived();
+answer: null
+hint: Какой конструктор выполняется первым? И успело ли к этому моменту поле label получить значение?
+explain: Сначала работает конструктор Base. Он вызывает describe(), и выполняется версия Derived (полиморфизм!). Но поля Derived ещё не инициализированы, label пока null. Знаменитая экзаменационная ловушка: не вызывай переопределяемые методы из конструктора.
+@END
+
+@WRITE pol-write1
+title: Payroll
+prompt: Write a class Employee with pay() returning 1000. Manager overrides pay() as twice the parent's pay (use super). Intern overrides pay() as 300. In main, put one of each into an Employee[] array and print the total payroll with a single loop.
+hint: В цикле вызывай e.pay() и не проверяй тип объекта: полиморфизм сделает всё сам.
+solution:
+class Employee {
+    int pay() { return 1000; }
+}
+
+class Manager extends Employee {
+    @Override
+    int pay() { return super.pay() * 2; }
+}
+
+class Intern extends Employee {
+    @Override
+    int pay() { return 300; }
+}
+
+// in main:
+Employee[] staff = { new Employee(), new Manager(), new Intern() };
+int total = 0;
+for (Employee e : staff) {
+    total += e.pay();
+}
+System.out.println(total);
+check: Every overriding method has @Override
+check: Manager uses super.pay(), not the number 1000
+check: The loop has no if / instanceof: it just calls e.pay()
+check: It prints 3300
+@END

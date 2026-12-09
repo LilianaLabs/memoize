@@ -1,0 +1,123 @@
+MODULE 1 | Variables, types & operators | The building blocks of every program | basics
+
+@THEORY bas-theory
+title: The building blocks
+text:
+A variable is a named box with a type. The type decides what fits inside.
+
+Primitive types store the value itself: int (whole numbers), long (big whole numbers), double (decimals), boolean (true / false), char (one character in single quotes: 'A').
+String is NOT primitive. It is a class, the variable holds a reference to a String object. That is why it starts with a capital letter.
+
+    int items = 3;
+    double price = 12.5;
+    char grade = 'A';
+    String name = "Ada";
+
+Operators: + - * / and % (remainder). ++ and -- add or subtract one.
+int / int gives an int: the decimals are cut off, not rounded. 7 / 2 is 3.
+To get 3.5, make one side a double: (double) 7 / 2 or 7 / 2.0
+
+Trap: + with a String glues text. 1 + 2 + "3" is "33", but "1" + 2 + 3 is "123". Java goes from left to right.
+
+Trap: x++ gives the OLD value, then adds one. ++x adds one first, then gives the NEW value.
+
+Pro tip: % is everywhere in real tasks: even or odd (n % 2), last digit (n % 10), minutes from seconds (s % 60).
+
+RU: примитивы хранят значение (int, double, boolean, char), String — класс. int / int отбрасывает дробную часть. + со строкой склеивает текст слева направо.
+@END
+
+@OUTPUT bas-out1
+title: Splitting the bill
+skill: int-division
+code:
+int a = 7;
+int b = 2;
+System.out.println(a / b + " " + a % b + " " + (double) a / b);
+answer: 3 1 3.5
+hint: Что делает деление int на int? А %?
+explain: 7 / 2 для целых — 3 (дробь отбрасывается). 7 % 2 — остаток 1. (double) 7 / 2 превращает 7 в 7.0, поэтому деление дробное — 3.5.
+@END
+
+@OUTPUT bas-out2
+title: Before or after?
+skill: increment
+code:
+int x = 5;
+int y = x++ + ++x;
+System.out.println(x + " " + y);
+answer: 7 12
+hint: x++ отдаёт старое значение, ++x — новое. Считай по шагам.
+explain: x++ даёт 5, после этого x = 6. ++x сначала делает x = 7 и даёт 7. y = 5 + 7 = 12, а x в конце 7. Любимая задача экзаменаторов.
+@END
+
+@OUTPUT bas-out3
+title: Numbers meet a string
+skill: string-concat
+code:
+System.out.println(1 + 2 + "3" + 4 + 5);
+answer: 3345
+hint: Java считает слева направо. Что получится, когда число встретит строку?
+explain: 1 + 2 = 3 (оба числа). 3 + "3" = "33" (появилась строка). Дальше всё склеивается как текст: "334", "3345".
+@END
+
+@COMPILE bas-comp1
+title: A price in whole numbers
+skill: types
+code:
+int price = 9.99;
+compiles: no
+hint: Поместится ли 9.99 в коробку для целых чисел?
+explain: Не скомпилируется: "possible lossy conversion from double to int". Java не отбрасывает дробную часть молча. Нужно double price = 9.99; или явное приведение (int) 9.99.
+@END
+
+@CHOICE bas-choice1
+title: The odd one out
+prompt: Which of these is NOT a primitive type?
+option: int
+option: double
+option: String
+option: boolean
+correct: c
+hint: Подсказка в регистре первой буквы.
+explain: String — класс, поэтому с заглавной буквы, и переменная хранит ссылку на объект. int, double, boolean — примитивы, они хранят само значение.
+@END
+
+@OUTPUT bas-out4
+title: Cutting, not rounding
+skill: casting
+code:
+double rating = 9.99;
+int stars = (int) rating;
+System.out.println(stars);
+answer: 9
+hint: Приведение (int) округляет или отрезает?
+explain: (int) отрезает дробную часть, а не округляет: 9.99 превращается в 9. Для округления есть Math.round(9.99), он даст 10.
+@END
+
+@OUTPUT bas-out5
+title: Letters are numbers too
+skill: char
+code:
+char seat = 'A';
+seat += 2;
+System.out.println(seat);
+answer: C
+hint: У каждой буквы есть номер в таблице символов.
+explain: char хранит номер символа. 'A' + 2 — это символ на две позиции дальше, то есть 'C'. Так нумеруют места в кинотеатре или ряды в таблице.
+@END
+
+@WRITE bas-write1
+title: Change at the cash desk
+prompt: A purchase costs 37500 sum, the customer pays 50000. Print the change, then how many 5000 notes fit into it and what is left over.
+hint: Сдача — вычитание, количество купюр — деление, остаток — %.
+solution:
+int price = 37500;
+int paid = 50000;
+int change = paid - price;
+System.out.println("change: " + change);
+System.out.println("5000 notes: " + change / 5000);
+System.out.println("left: " + change % 5000);
+check: The numbers are int, there are no decimals
+check: change / 5000 gives 2, change % 5000 gives 2500
+check: The text and numbers are glued with +
+@END

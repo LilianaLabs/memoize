@@ -1,0 +1,154 @@
+MODULE 19 | Enum | A fixed list of choices | enums
+
+@THEORY enm-theory
+title: A fixed list of choices
+text:
+An enum is a type with a fixed set of values: sizes, days, order statuses, traffic lights.
+
+    enum Size { SMALL, MEDIUM, LARGE }
+    Size s = Size.MEDIUM;
+
+Each value is a constant object. Compare them with ==.
+Useful methods: values() gives all of them, name() the text, ordinal() the position starting from 0.
+Enums work great with switch.
+
+An enum can have fields, a constructor and methods:
+
+    enum Coffee {
+        ESPRESSO(15000), LATTE(22000);
+        private final int price;
+        Coffee(int price) { this.price = price; }
+    }
+
+Trap: you cannot write new Size(). The enum's constructor is always private: only the listed values exist.
+
+Pro tip: an enum instead of strings ("paid", "Paid", "PAID") means the compiler catches every typo for you.
+
+RU: enum — фиксированный список значений. Сравнивают через ==, values() даёт все значения, ordinal() — номер с нуля. У enum могут быть поля, конструктор и методы, но new писать нельзя.
+@END
+
+@OUTPUT enm-out1
+title: Medium, number one
+skill: enum-basics
+code:
+enum Size { SMALL, MEDIUM, LARGE }
+
+// in main:
+Size s = Size.MEDIUM;
+System.out.println(s + " " + s.ordinal());
+answer: MEDIUM 1
+hint: ordinal() считает с нуля.
+explain: Enum печатается своим именем — MEDIUM. Его позиция в списке: SMALL — 0, MEDIUM — 1.
+@END
+
+@OUTPUT enm-out2
+title: Coffee shop menu
+skill: enum-fields
+code:
+enum Coffee {
+    ESPRESSO(15000), LATTE(22000);
+
+    private final int price;
+
+    Coffee(int price) {
+        this.price = price;
+    }
+
+    int price() { return price; }
+}
+
+// in main:
+int total = 0;
+for (Coffee c : Coffee.values()) {
+    total += c.price();
+}
+System.out.println(total);
+answer: 37000
+hint: values() даёт все значения enum по порядку.
+explain: Цикл проходит по ESPRESSO и LATTE и складывает их цены: 15000 + 22000 = 37000. Цена хранится прямо в значении enum.
+@END
+
+@OUTPUT enm-out3
+title: Traffic light
+skill: enum-switch
+code:
+enum Light { RED, YELLOW, GREEN }
+
+// in main:
+Light light = Light.YELLOW;
+switch (light) {
+    case RED -> System.out.println("stop");
+    case YELLOW -> System.out.println("wait");
+    case GREEN -> System.out.println("go");
+}
+answer: wait
+hint: Какое значение у переменной light?
+explain: switch по enum выбирает ветку YELLOW. Стрелка -> означает новую форму switch: без break и без «проваливания» в следующие ветки.
+@END
+
+@COMPILE enm-comp1
+title: An eighth day
+skill: enum-basics
+code:
+enum Day { MON, TUE, WED }
+
+// in main:
+Day d = new Day();
+compiles: no
+hint: Можно ли создать новое значение enum через new?
+explain: Не скомпилируется: "enum classes may not be instantiated". Значения enum — только те, что перечислены. Правильно: Day d = Day.MON;
+@END
+
+@CHOICE enm-choice1
+title: Is it medium?
+prompt: s is a variable of type Size. What is the right way to check that it is MEDIUM?
+option: s.equals("MEDIUM")
+option: s == Size.MEDIUM
+option: s.ordinal() == "1"
+option: s.name() = "MEDIUM"
+correct: b
+hint: Значения enum — единственные объекты своего рода.
+explain: Каждое значение enum существует в одном экземпляре, поэтому == надёжно и быстро. Вариант a компилируется, но всегда даст false: enum не равен строке. c и d вообще не скомпилируются.
+@END
+
+@BUG enm-bug1
+title: A public door to a closed list
+skill: enum-fields
+prompt: Tap the line that does not compile.
+line: 5
+code:
+enum Plan {
+    FREE(0), PRO(10);
+
+    private final int price;
+    public Plan(int price) { this.price = price; }
+}
+fix:
+Plan(int price) { this.price = price; }
+explain: Конструктор enum не может быть public: значения создаются только внутри самого enum. Модификатор нужно убрать (по умолчанию он private).
+@END
+
+@WRITE enm-write1
+title: Order status
+prompt: Write enum Status { NEW, PAID, SHIPPED, DELIVERED } with a method next() that returns the next status. DELIVERED stays DELIVERED. In main, start from NEW and print the status 4 times, moving to the next one each time.
+hint: values() и ordinal() помогут найти следующий элемент без switch.
+solution:
+enum Status {
+    NEW, PAID, SHIPPED, DELIVERED;
+
+    Status next() {
+        Status[] all = values();
+        return this == DELIVERED ? this : all[ordinal() + 1];
+    }
+}
+
+// in main:
+Status s = Status.NEW;
+for (int i = 0; i < 4; i++) {
+    System.out.print(s + " ");
+    s = s.next();
+}
+check: next() is a method inside the enum
+check: DELIVERED returns itself instead of going out of the array
+check: It prints NEW PAID SHIPPED DELIVERED
+@END

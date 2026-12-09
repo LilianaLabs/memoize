@@ -1,0 +1,171 @@
+MODULE 13 | Method overloading | Same name, different parameters | overloading
+
+@THEORY ovl-theory
+title: Same name, different parameters
+text:
+Overloading = several methods in ONE class with the SAME name but a DIFFERENT parameter list: a different number of parameters, different types, or a different order.
+
+    static String format(int som) { ... }
+    static String format(double usd) { ... }
+    static String format(int amount, String currency) { ... }
+
+The compiler picks the version by the arguments you pass. This choice happens at compile time.
+You already use overloading every day: System.out.println(5), println("hi"), println(2.5) are different methods.
+
+Constructors can be overloaded too: new Order("tea") and new Order("tea", 3).
+
+Trap: the return type alone does NOT make a new overload. int total(int a) and double total(int a) is a compile error: same name, same parameters.
+
+Trap: parameter NAMES do not count. book(String day) and book(String time) are the same method twice.
+
+Pro tip: write one "full" version and let the short versions call it. Less copy-paste, fewer bugs.
+
+RU: перегрузка — одно имя, разные параметры (количество, типы, порядок). Тип возврата и имена параметров не считаются.
+@END
+
+@OUTPUT ovl-out1
+title: One price, three formats
+skill: overload-pick
+code:
+class Price {
+    static String format(int som) { return som + " sum"; }
+    static String format(double usd) { return "$" + usd; }
+    static String format(int amount, String currency) { return amount + " " + currency; }
+}
+
+// in main:
+System.out.println(Price.format(5000));
+System.out.println(Price.format(2.5));
+System.out.println(Price.format(10, "EUR"));
+answer: 5000 sum $2.5 10 EUR
+hint: Посмотри на тип каждого аргумента: целое, дробное или два аргумента.
+explain: 5000 — int, значит первая версия. 2.5 — double, вторая. Два аргумента (int, String) — третья. Компилятор выбирает версию по аргументам.
+@END
+
+@COMPILE ovl-comp1
+title: Only the return type is different
+skill: overload-rules
+code:
+class Calculator {
+    int total(int a, int b) { return a + b; }
+    double total(int a, int b) { return a + b; }
+}
+compiles: no
+hint: Чем отличаются эти два метода? А что учитывается при перегрузке?
+explain: Не скомпилируется: "method total(int,int) is already defined". Параметры одинаковые, а тип возврата при перегрузке не учитывается. Когда ты пишешь total(1, 2), компилятор не смог бы выбрать.
+@END
+
+@OUTPUT ovl-out2
+title: Which one is closer?
+skill: overload-pick
+code:
+class Printer {
+    static void show(long x) { System.out.println("long"); }
+    static void show(double x) { System.out.println("double"); }
+}
+
+// in main:
+Printer.show(5);
+Printer.show(5.0f);
+answer: long double
+hint: Метода show(int) нет. Во что int может «расшириться»? Какой вариант ближе?
+hint: float в long не превращается, а в double — да.
+explain: Для 5 (int) подходят оба метода, но Java выбирает самый близкий: long. 5.0f — это float, его можно расширить только до double. Это называется widening: маленький тип автоматически становится большим.
+@END
+
+@CHOICE ovl-choice1
+title: A real overload
+prompt: Which pair of methods is a valid overload in one class?
+option: void pay(int a)  and  int pay(int b)
+option: void pay(int a)  and  void pay(double a)
+option: void pay(int a)  and  void pay(int b)
+option: static void pay(int a)  and  void pay(int a)
+correct: b
+hint: Учитываются только типы, количество и порядок параметров.
+explain: Только в варианте b разные типы параметров. В a отличается лишь тип возврата, в c — имя параметра, в d — слово static. Всё это не делает метод новым.
+@END
+
+@BUG ovl-bug1
+title: Two bookings that are one
+skill: overload-rules
+prompt: Tap the line that breaks the class.
+line: 3
+code:
+class Gym {
+    void book(String day) { System.out.println("day: " + day); }
+    void book(String time) { System.out.println("time: " + time); }
+}
+fix:
+void book(String day) { ... }
+void book(String day, String time) { ... }
+explain: Имя параметра не участвует в перегрузке: для Java это дважды один и тот же метод book(String). Нужно, чтобы отличались типы или количество параметров.
+@END
+
+@OUTPUT ovl-mix1
+title: Two ways to get a ticket (mix)
+skill: overload-ctor
+link: ctor-out2
+code:
+class Ticket {
+    String type;
+
+    Ticket() {
+        this("standard");
+        System.out.print("A ");
+    }
+
+    Ticket(String type) {
+        this.type = type;
+        System.out.print("B ");
+    }
+}
+
+// in main:
+Ticket t = new Ticket();
+System.out.println(t.type);
+answer: B A standard
+hint: Перегружены конструкторы. Какой из них начинает работу первым, а какой заканчивает?
+explain: new Ticket() вызывает пустой конструктор, но его первая строка this("standard") сначала полностью выполняет второй: печатает "B " и запоминает тип. Потом печатается "A ", а в конце сам тип. Перегрузка конструкторов + this(...) из темы «Constructors».
+@END
+
+@PARSONS ovl-parsons1
+title: Area of a room or a round table
+skill: overload-pick
+prompt: Put the lines in order: two overloaded methods named "of". One takes a radius, the other width and height.
+lines:
+class Area {
+    static double of(double r) {
+        return 3.14 * r * r;
+    }
+    static double of(double w, double h) {
+        return w * h;
+    }
+}
+hint: Сначала заголовок класса, потом первый метод целиком, потом второй.
+explain: Два метода с одним именем of, но разным числом параметров. Area.of(2) посчитает круг, Area.of(3, 4) — прямоугольник.
+@END
+
+@WRITE ovl-write1
+title: Taxi fare
+prompt: Write a class Taxi with two overloaded static methods. fare(int km) returns 5000 + km * 2000 as a double. fare(int km, boolean night) returns the normal fare times 1.5 at night, otherwise the normal fare. The second method must call the first one.
+hint: Внутри второго метода вызови fare(km), не копируй формулу.
+solution:
+class Taxi {
+    static double fare(int km) {
+        return 5000 + km * 2000;
+    }
+
+    static double fare(int km, boolean night) {
+        double normal = fare(km);
+        return night ? normal * 1.5 : normal;
+    }
+}
+
+// in main:
+System.out.println(Taxi.fare(3));
+System.out.println(Taxi.fare(3, true));
+check: Both methods are called fare and are static
+check: The parameter lists are different: (int) and (int, boolean)
+check: The second method calls fare(km) instead of copying the formula
+check: Taxi.fare(3) gives 11000.0, Taxi.fare(3, true) gives 16500.0
+@END
