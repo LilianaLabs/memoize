@@ -384,7 +384,7 @@ function settingsHtml() {
 function primaryAction() {
   if (view.kind !== 'task') {
     const waiting = E.countWaiting(course, state, state.session + 1);
-    if (view.kind === 'module') return { label: `▶ Run ${pkgName(view.number)}`, disabled: false };
+    if (view.kind === 'module') return { label: `▶ Run<span class="rb-pkg"> ${pkgName(view.number)}</span>`, disabled: false };
     return { label: '▶ Run', disabled: !waiting };
   }
   const card = run.queue[run.index];
