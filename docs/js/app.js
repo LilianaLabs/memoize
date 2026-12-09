@@ -1,7 +1,7 @@
 // Memoize: an IDE-style Java trainer. Project tree = course, files = tasks, Run console = feedback.
 import { loadCourse } from './content.js';
 import * as E from './engine.js';
-import { loadState, saveState, resetState, addXp, touchStreak, currentStreak, dailyXp } from './store.js';
+import { loadState, saveState, resetState, addXp, touchStreak, currentStreak, dailyXp, saveBackup, readBackup, daysSinceBackup, askToKeepData } from './store.js';
 import { sound, setSound } from './sound.js';
 import { highlight, escapeHtml } from './highlight.js';
 
@@ -352,6 +352,11 @@ function memoryHtml() {
     <p>Box 1 every session, box 2 every 2nd, box 3 every 4th, box 4 every 8th, box 5 every 16th. Right answer: one box up. Wrong: back to box 1, plus another task on the same idea later in the session.</p></article>`;
 }
 
+function backupNote() {
+  const d = daysSinceBackup(state);
+  return d === Infinity ? 'No backup yet.' : d === 0 ? 'Last backup: today ✓' : `Last backup: ${d} day${d === 1 ? '' : 's'} ago.`;
+}
+
 function settingsHtml() {
   const s = state.settings;
   const t = (k, label, note) => `<label class="set"><span><code>"${k}"</code>: ${label}<small>${note}</small></span><input type="checkbox" data-set="${k}" ${s[k] ? 'checked' : ''}><i></i></label>`;
@@ -359,8 +364,12 @@ function settingsHtml() {
     ${t('sound', 'sound', 'Short interface sounds (Kenney, CC0)')}
     ${t('vibration', 'vibration', 'On Android phones')}
     <label class="set"><span><code>"dailyGoal"</code>: XP per day</span><select data-goal>${[30, 50, 100, 150].map(g => `<option ${g === s.dailyGoal ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
+    <h2>## Backup</h2><p>Progress lives only in this browser. Save it as a small file (boxes and XP, nothing personal) and keep it in Files, iCloud or Telegram Saved Messages. On a new phone: Load progress.</p>
+    <p class="tagline">${backupNote()}</p>
+    <div class="cta"><button class="ghost-btn" data-act="backup">⇩ Save progress</button> <button class="ghost-btn" data-act="restore">⇧ Load progress</button></div>
+    <input type="file" accept=".json,application/json" data-restore hidden>
     <h2>## Install on your phone</h2><p>iPhone: Safari → Share → Add to Home Screen. Android: Chrome menu → Install app.</p>
-    <h2>## About</h2><p>Memoize v0.5. A Java trainer I made for myself, built with AI as my teacher. Progress stays only on this device.</p>
+    <h2>## About</h2><p>Memoize v0.5. A Java trainer I made for myself, built with AI as my teacher. Progress stays only on this device, until you save a backup.</p>
     <button class="ghost-btn danger" data-act="reset">Reset all progress</button></article>`;
 }
 
@@ -385,6 +394,18 @@ function primaryAction() {
 
 function bind() {
   $$('[data-act]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); act(el.dataset.act, el); }));
+  $$('[data-restore]').forEach(el => el.addEventListener('change', async () => {
+    const f = el.files[0];
+    if (!f) return;
+    try {
+      const b = readBackup(await f.text());
+      const seen = Object.keys(b.state.cards).length;
+      if (confirm(`Load progress from ${b.exported} (${seen} file${seen === 1 ? '' : 's'} practised, ${b.state.xp} XP)? It replaces the progress on this device.`)) {
+        state = b.state; saveState(state); log('<span class="ok">✔ progress loaded</span>'); showWelcome();
+      }
+    } catch (e) { alert(e.message); }
+    el.value = '';
+  }));
   $$('[data-tab]').forEach(el => el.addEventListener('click', () => openFromTab(el.dataset.tab)));
   $$('[data-close]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); closeTab(el.dataset.close); }));
   $$('[data-module]').forEach(el => el.addEventListener('click', () => {
@@ -450,6 +471,10 @@ function act(name) {
     case 'reset':
       if (confirm('Delete all progress on this device? This cannot be undone.')) { state = resetState(); showWelcome(); }
       break;
+    case 'backup':
+      saveBackup(state).then(r => { if (r !== 'cancelled') { log('<span class="ok">✔ progress saved to a file</span>'); render(); } });
+      break;
+    case 'restore': document.querySelector('[data-restore]').click(); break;
     case 'hint': showHint(); break;
     case 'why': {
       const card = run.queue[run.index];
@@ -686,6 +711,11 @@ async function init() {
     course = await loadCourse();
     for (const m of course) if (m.pkg) PKG[m.number] = m.pkg;
     log('<span class="muted">Memoize v0.5 · course loaded: ' + course.length + ' packages, ' + E.allCards(course).length + ' files</span>');
+    const practised = Object.keys(state.cards).length;
+    if (practised >= 10 && daysSinceBackup(state) >= 7) {
+      log(`<span class="info">⚠ ${state.lastBackup ? 'your last backup is ' + daysSinceBackup(state) + ' days old' : 'no backup of your progress yet'}: settings.json → Save progress</span>`);
+    }
+    askToKeepData();
     render();
   } catch (err) {
     app.innerHTML = `<p style="padding:20px">Could not load the course. ${escapeHtml(String(err))}</p>`;

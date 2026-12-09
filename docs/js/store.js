@@ -61,3 +61,49 @@ export function currentStreak(state) {
   const ok = [t.toLocaleDateString('en-CA'), y.toLocaleDateString('en-CA')];
   return ok.includes(state.streak.lastDay) ? state.streak.count : 0;
 }
+
+// ── backup: progress as a small JSON file (card ids, boxes, XP; nothing personal) ──
+
+export function backupFile(state) {
+  state.lastBackup = today();
+  saveState(state);
+  const body = JSON.stringify({ app: 'memoize', exported: today(), state }, null, 1);
+  return new File([body], `memoize-progress-${today()}.json`, { type: 'application/json' });
+}
+
+/** Saves the backup: the share sheet on phones (Files, Telegram…), a download elsewhere. */
+export async function saveBackup(state) {
+  const file = backupFile(state);
+  if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ files: [file], title: 'Memoize progress' }); return 'shared'; }
+    catch (e) { if (e.name === 'AbortError') return 'cancelled'; }
+  }
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  return 'downloaded';
+}
+
+/** Reads a backup file. Returns { state, exported } or throws with a readable message. */
+export function readBackup(text) {
+  let data;
+  try { data = JSON.parse(text); } catch (e) { throw new Error('This is not a Memoize progress file.'); }
+  const s = data && data.app === 'memoize' ? data.state : null;
+  if (!s || s.version !== 1 || typeof s.cards !== 'object') throw new Error('This is not a Memoize progress file.');
+  const base = fresh();
+  return { state: { ...base, ...s, settings: { ...base.settings, ...s.settings } }, exported: data.exported || '?' };
+}
+
+export function daysSinceBackup(state) {
+  if (!state.lastBackup) return Infinity;
+  return Math.round((new Date(today()) - new Date(state.lastBackup)) / 86400000);
+}
+
+/** Asks the browser not to clear our storage when space runs low. */
+export function askToKeepData() {
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ignore */ }
+}
