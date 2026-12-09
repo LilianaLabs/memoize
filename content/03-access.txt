@@ -1,0 +1,137 @@
+MODULE 3 | public, private & getters | Who is allowed to touch what
+
+@THEORY m3-theory
+title: Who is allowed to touch what
+text:
+private  →  visible only inside its own class.
+public  →  visible from everywhere.
+no modifier  →  visible only inside the same package.
+
+Fields are usually private. Other classes use public getters and setters.
+A setter can CHECK a value before saving it. That is the whole point of encapsulation.
+
+    void setAge(int a) { if (a > 0) age = a; }
+
+Trap: private belongs to the CLASS, not to the object. Inside class Account you may read other.balance of another Account.
+
+RU: private — только внутри своего класса. Поля прячем, наружу даём геттеры и сеттеры, а сеттер может проверять значение.
+@END
+
+@COMPILE m3-comp1
+title: Looking into a private pocket
+code:
+class Account {
+    private double balance = 100;
+}
+
+// in Main.main:
+Account acc = new Account();
+System.out.println(acc.balance);
+compiles: no
+hint: Из какого класса мы читаем balance?
+explain: Не скомпилируется: "balance has private access in Account". Из другого класса private-поле не видно. Нужен публичный геттер getBalance().
+@END
+
+@OUTPUT m3-out1
+title: The setter that says no
+code:
+class Temperature {
+    private int value;
+
+    public void setValue(int v) {
+        if (v >= -50 && v <= 60) {
+            value = v;
+        }
+    }
+
+    public int getValue() {
+        return value;
+    }
+}
+
+// in main:
+Temperature t = new Temperature();
+t.setValue(25);
+t.setValue(100);
+System.out.println(t.getValue());
+answer: 25
+hint: Что делает сеттер, если значение не проходит проверку if?
+explain: 25 проходит проверку и сохраняется. 100 не проходит, и сеттер просто ничего не делает. Остаётся 25. Вот зачем нужны сеттеры: они защищают данные.
+@END
+
+@CHOICE m3-choice1
+title: Private for whom?
+prompt: Inside class Account, a method reads other.balance, where other is another Account object and balance is private. What happens?
+option: Compile error: private is per object
+option: It works: private is per class, not per object
+option: It works only through a getter
+option: It works only if balance is static
+correct: b
+hint: Подумай: private ограничивает объект или класс?
+explain: private ограничивает доступ на уровне КЛАССА. Внутри Account можно читать private-поля любого объекта Account. Так обычно пишут сравнения объектов.
+@END
+
+@BUG m3-mix1
+title: The setter that forgets (mix)
+prompt: After setName("Lamp"), getName() returns null. Find the bug.
+link: m2-out1
+code:
+class Item {
+    private String name;
+
+    public void setName(String name) {
+        name = name;
+    }
+
+    public String getName() {
+        return name;
+    }
+}
+fix:
+public void setName(String name) {
+    this.name = name;
+}
+explain: Та же ловушка, что в модуле 2: name = name присваивает параметр самому себе. Поле остаётся null. Нужно this.name = name.
+@END
+
+@BUG m3-bug1
+title: A getter that gives nothing
+prompt: This getter does not compile. Find the bug.
+code:
+class Score {
+    private int points;
+
+    public int getPoints() {
+        points;
+    }
+}
+fix:
+public int getPoints() {
+    return points;
+}
+explain: Метод обещает вернуть int, но ничего не возвращает. Просто написать points; нельзя, нужен return points;
+@END
+
+@WRITE m3-write1
+title: A card that protects money
+prompt: Write a class BankCard with a private double balance. Add deposit(double amount) that adds money only if amount > 0, and getBalance() that returns the balance.
+hint: Поле private, методы public. Проверка — внутри deposit.
+solution:
+class BankCard {
+    private double balance;
+
+    public void deposit(double amount) {
+        if (amount > 0) {
+            balance = balance + amount;
+        }
+    }
+
+    public double getBalance() {
+        return balance;
+    }
+}
+check: balance is private
+check: deposit and getBalance are public
+check: deposit checks amount > 0 before changing balance
+check: getBalance has a return statement
+@END

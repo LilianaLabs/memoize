@@ -1,0 +1,141 @@
+MODULE 2 | Constructors & this | How an object is born
+
+@THEORY m2-theory
+title: How an object is born
+text:
+A constructor is a special method that runs when you call new.
+It has the SAME name as the class and NO return type, not even void.
+
+If you write no constructor, Java gives you an empty one for free.
+As soon as you write your own, the free one disappears.
+
+this means "this object". this.name is the field, name is the parameter.
+
+    this.name = name;
+
+Without this, a parameter with the same name HIDES the field.
+If your teacher bans this, use different names: Student(String n) { name = n; }
+
+this(...) on the FIRST line calls another constructor of the same class.
+
+RU: конструктор — рождение объекта. Имя как у класса, без типа возврата. this.name — поле, name — параметр.
+@END
+
+@OUTPUT m2-out1
+title: The value that got lost
+code:
+class Point {
+    int x;
+
+    Point(int x) {
+        x = x;
+    }
+}
+
+// in main:
+Point p = new Point(5);
+System.out.println(p.x);
+answer: 0
+hint: Внутри конструктора x — это поле или параметр?
+hint: Какое значение по умолчанию у поля типа int?
+explain: x = x присваивает параметр самому себе, поле не меняется и остаётся 0 (значение по умолчанию для int). Исправление: this.x = x;
+@END
+
+@COMPILE m2-comp1
+title: The free constructor
+code:
+class User {
+    String name;
+
+    User(String name) {
+        this.name = name;
+    }
+}
+
+// in main:
+User u = new User();
+compiles: no
+hint: Какие конструкторы есть у класса User?
+explain: Не скомпилируется. Как только написан свой конструктор User(String name), бесплатный пустой User() исчезает. Нужно либо передать имя, либо дописать пустой конструктор.
+@END
+
+@CHOICE m2-choice1
+title: Spot the constructor
+prompt: Which line is a valid constructor for the class Car?
+option: public void Car() { }
+option: public Car() { }
+option: public car() { }
+option: public Car void() { }
+correct: b
+hint: Имя как у класса. А тип возврата?
+explain: Конструктор: имя как у класса (с заглавной) и без типа возврата. Вариант a компилируется, но это обычный метод с именем Car, а не конструктор. Коварно!
+@END
+
+@OUTPUT m2-out2
+title: Constructor calls constructor
+code:
+class Cup {
+    int size;
+
+    Cup() {
+        this(250);
+        System.out.print("A ");
+    }
+
+    Cup(int size) {
+        this.size = size;
+        System.out.print("B ");
+    }
+}
+
+// in main:
+new Cup();
+answer: B A
+hint: Какой конструктор вызывается первым, а какой первым заканчивает работу?
+explain: new Cup() вызывает пустой конструктор, но его первая строка this(250) сначала полностью выполняет Cup(int) и печатает "B ". Потом возвращаемся и печатаем "A ".
+@END
+
+@BUG m2-bug1
+title: The constructor that is not
+prompt: new Phone("X") does not compile. Find the bug.
+code:
+class Phone {
+    String model;
+
+    void Phone(String model) {
+        this.model = model;
+    }
+}
+
+// in main:
+Phone p = new Phone("X");
+fix:
+Phone(String model) {
+    this.model = model;
+}
+explain: Слово void превращает конструктор в обычный метод. Конструктора с параметром String нет, поэтому new Phone("X") не компилируется. Убери void.
+@END
+
+@WRITE m2-write1
+title: Two ways to be born
+prompt: Write a class Student with fields name (String) and year (int). Add two constructors: one takes name and year, the other takes only name and sets year to 1. The second one must reuse the first with this(...).
+hint: this(...) должен стоять первой строкой.
+solution:
+class Student {
+    String name;
+    int year;
+
+    Student(String name, int year) {
+        this.name = name;
+        this.year = year;
+    }
+
+    Student(String name) {
+        this(name, 1);
+    }
+}
+check: Constructors have no return type
+check: this.name = name, not name = name
+check: this(name, 1) is the FIRST line of the second constructor
+check: Both constructors have the same name as the class
+@END

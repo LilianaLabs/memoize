@@ -1,0 +1,180 @@
+MODULE 5 | Calling another class | How classes talk to each other
+
+@THEORY m5-theory
+title: How classes talk to each other
+text:
+Instance method: first create an object, then call the method on it.
+
+    Calculator c = new Calculator();
+    int r = c.add(2, 3);
+
+Static method: call it on the class name, no object needed.
+
+    int big = Math.max(2, 5);
+
+The arguments must match the parameters: same number, same types, same order.
+
+If a method returns a value, USE it: save it in a variable or print it. Otherwise it is lost.
+
+Java passes a COPY. For an int, the method gets a copy of the number. For an object, it gets a copy of the ADDRESS, so it can change that same object.
+
+RU: объект.метод() для обычных методов, Класс.метод() для static. Результат нужно сохранить. В метод уходит копия: число не изменится, а объект по адресу — изменится.
+@END
+
+@OUTPUT m5-out1
+title: The result nobody saved
+code:
+class Calculator {
+    int add(int a, int b) {
+        return a + b;
+    }
+}
+
+// in main:
+Calculator c = new Calculator();
+int r = c.add(2, 3);
+c.add(10, 10);
+System.out.println(r);
+answer: 5
+hint: Куда делся результат второго вызова?
+explain: Первый результат сохранён в r. Второй вызов вернул 20, но его никто не сохранил, и он потерялся. Печатаем r, то есть 5.
+@END
+
+@COMPILE m5-comp1
+title: Forgot the argument
+code:
+class Greeter {
+    static String greet(String name) {
+        return "Hi, " + name;
+    }
+}
+
+// in Main.main:
+String s = Greeter.greet();
+compiles: no
+hint: Сколько параметров у greet и сколько мы передали?
+explain: Не скомпилируется: greet ждёт один String, а мы передали ноль аргументов. Нужно Greeter.greet("Liliana").
+@END
+
+@OUTPUT m5-out2
+title: Passing an object
+code:
+class Counter {
+    int value;
+
+    void inc() {
+        value++;
+    }
+}
+
+class Helper {
+    static void twice(Counter c) {
+        c.inc();
+        c.inc();
+    }
+}
+
+// in main:
+Counter k = new Counter();
+Helper.twice(k);
+k.inc();
+System.out.println(k.value);
+answer: 3
+hint: Helper получает копию адреса. Это тот же объект или новый?
+explain: В twice уходит копия адреса того же объекта, поэтому оба inc() меняют k. Плюс ещё один inc() в main. Итого 3.
+@END
+
+@OUTPUT m5-out3
+title: The number that did not change
+code:
+class Util {
+    static void addTen(int x) {
+        x = x + 10;
+    }
+}
+
+// in main:
+int n = 5;
+Util.addTen(n);
+System.out.println(n);
+answer: 5
+hint: Метод получил саму переменную n или копию числа?
+explain: Для int в метод уходит копия числа. Метод меняет свою копию x, а n остаётся 5. Сравни с прошлым заданием: там объект менялся, потому что копировался адрес.
+@END
+
+@CHOICE m5-choice1
+title: Which call works?
+prompt: Class Printer has a NON-static method void print(String s). Which line in ANOTHER class works?
+option: Printer.print("x");
+option: new Printer().print("x");
+option: print("x");
+option: Printer p; p.print("x");
+correct: b
+hint: Нужен настоящий объект. А в варианте d объект есть?
+explain: Нужен объект: new Printer().print("x"). Вариант a — только для static-методов. Вариант c ищет print в текущем классе. Вариант d не скомпилируется: p объявлена, но объекта нет (помнишь модуль 1?).
+@END
+
+@BUG m5-mix1
+title: The shop that cannot count (mix)
+prompt: Shop.addItem(5.0) is called from main, but the code does not compile. Find the bug.
+link: m4-comp1
+code:
+class Shop {
+    double total;
+
+    static void addItem(double price) {
+        total = total + price;
+    }
+}
+fix:
+// way 1: each shop has its own total
+void addItem(double price) { ... }   // no static
+Shop s = new Shop();
+s.addItem(5.0);
+
+// way 2: one total for everyone
+static double total;
+explain: static-метод не видит обычное поле total: непонятно, чьё оно. Либо убери static у метода и вызывай через объект, либо сделай total static. Это смесь модулей 4 и 5.
+@END
+
+@WRITE m5-write1
+title: Two classes, one program
+prompt: Write a class Recipe with private fields name and minutes, a constructor, a getter getName() and a method isQuick() that returns true if minutes <= 20. In a separate class Main, create two recipes and print the name of each quick one.
+hint: isQuick возвращает boolean. В main вызови его через объект внутри if.
+solution:
+class Recipe {
+    private String name;
+    private int minutes;
+
+    Recipe(String name, int minutes) {
+        this.name = name;
+        this.minutes = minutes;
+    }
+
+    boolean isQuick() {
+        return minutes <= 20;
+    }
+
+    String getName() {
+        return name;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Recipe a = new Recipe("Omelette", 10);
+        Recipe b = new Recipe("Plov", 120);
+
+        if (a.isQuick()) {
+            System.out.println(a.getName());
+        }
+        if (b.isQuick()) {
+            System.out.println(b.getName());
+        }
+    }
+}
+check: Recipe and Main are two separate classes
+check: isQuick() returns a boolean: return minutes <= 20;
+check: main creates objects with new and calls isQuick() on them
+check: The name is read through getName(), because the field is private
+@END

@@ -1,0 +1,150 @@
+MODULE 4 | static vs instance | One for the class, one for each object
+
+@THEORY m4-theory
+title: One for all, or one for each
+text:
+static belongs to the CLASS: there is only ONE copy, shared by all objects.
+A normal (instance) field belongs to each OBJECT: every object has its own.
+
+You reach static things through the class name:
+
+    Math.max(2, 5);
+    Box.total = 0;
+
+A static method has no object, so it cannot touch instance fields or call instance methods directly. It simply does not know WHOSE fields you mean.
+
+main is static too. That is why you so often see: "non-static ... cannot be referenced from a static context".
+
+RU: static — одна копия на весь класс. Обычное поле — своё у каждого объекта. Из static-метода нельзя трогать обычные поля: непонятно, чьи.
+@END
+
+@OUTPUT m4-out1
+title: The shared counter
+code:
+class Box {
+    static int total = 0;
+    int id;
+
+    Box() {
+        total++;
+        id = total;
+    }
+}
+
+// in main:
+Box a = new Box();
+Box b = new Box();
+System.out.println(a.id + " " + b.id + " " + Box.total);
+answer: 1 2 2
+hint: total общий для всех, а id у каждого свой.
+explain: total один на класс: после двух new он равен 2. id копирует значение total в момент рождения объекта: у a это 1, у b это 2.
+@END
+
+@COMPILE m4-comp1
+title: A static method reaching for a field
+code:
+public class Counter {
+    private int count = 0;
+
+    public static void increase() {
+        count++;
+    }
+}
+compiles: no
+hint: У static-метода есть объект? Чей count он должен увеличить?
+explain: Не скомпилируется: "non-static variable count cannot be referenced from a static context". Исправить можно двумя способами: убрать static у метода или сделать count static.
+@END
+
+@OUTPUT m4-out2
+title: One light for everyone
+code:
+class Light {
+    static boolean on = false;
+}
+
+// in main:
+Light a = new Light();
+Light b = new Light();
+a.on = true;
+System.out.println(b.on);
+answer: true
+hint: Сколько копий поля on существует?
+explain: on — static, копия одна на весь класс. Меняем через a — меняется для всех. Java разрешает писать a.on, но правильнее Light.on, чтобы не обманывать себя.
+@END
+
+@CHOICE m4-choice1
+title: Calling from main
+prompt: Class Main has a NON-static method greet(). How do you call it from the static main method of Main?
+option: greet();
+option: Main.greet();
+option: new Main().greet();
+option: this.greet();
+correct: c
+hint: Для не-static метода нужен объект. А в static main объекта нет, и this тоже нет.
+explain: Сначала создаём объект: new Main().greet(). Варианты a и b подходят только для static-метода, а this в static-методе не существует.
+@END
+
+@BUG m4-bug1
+title: Hello from nowhere
+prompt: This code does not compile. Find the bug and think of two ways to fix it.
+code:
+public class Main {
+    void hello() {
+        System.out.println("hi");
+    }
+
+    public static void main(String[] args) {
+        hello();
+    }
+}
+fix:
+// way 1: make the method static
+static void hello() { ... }
+
+// way 2: call it on an object
+new Main().hello();
+explain: main — static, а hello — нет. Из static-контекста нельзя вызвать метод объекта без самого объекта. На этой ошибке спотыкаются почти все.
+@END
+
+@COMPILE m4-mix1
+title: Static, but private (mix)
+link: m3-comp1
+code:
+class Wallet {
+    private static double balance = 100;
+}
+
+// in Main.main:
+System.out.println(Wallet.balance);
+compiles: no
+hint: static разрешает обращаться через имя класса. А что ещё стоит перед полем?
+explain: Не скомпилируется. static позволяет писать Wallet.balance без объекта, но private всё равно закрывает поле от других классов. Это разные вещи: static отвечает на вопрос «чьё», private — «кому видно».
+@END
+
+@WRITE m4-write1
+title: Numbered tickets
+prompt: Write a class Ticket. Each new ticket gets its own number: 1, 2, 3... Use a static field sold and an instance field number. Add a static method getSold().
+hint: В конструкторе сначала увеличь sold, потом сохрани его в number.
+solution:
+class Ticket {
+    private static int sold = 0;
+    private int number;
+
+    Ticket() {
+        sold++;
+        number = sold;
+    }
+
+    public int getNumber() {
+        return number;
+    }
+
+    public static int getSold() {
+        return sold;
+    }
+}
+check: sold is static, number is not
+check: The constructor increases sold and saves it into number
+check: getSold() is static and returns sold
+check: You call it as Ticket.getSold()
+@END

@@ -1,0 +1,118 @@
+MODULE 1 | Classes & objects | A class is the blueprint, an object is the house
+
+@THEORY m1-theory
+title: Blueprint and house
+text:
+A class is a blueprint. It describes what an object HAS (fields) and what it CAN DO (methods).
+An object is one real house built from that blueprint with the keyword new.
+
+    Dog rex = new Dog();
+
+Every object gets its OWN copy of the fields. Change one object, the others stay the same.
+
+A variable of a class type does not hold the object itself. It holds a REFERENCE: the address of the object.
+
+RU: класс — чертёж, объект — дом по чертежу. new строит дом, а переменная хранит его адрес.
+@END
+
+@OUTPUT m1-out1
+title: Two objects, two names
+code:
+class Dog {
+    String name;
+}
+
+// in main:
+Dog a = new Dog();
+Dog b = new Dog();
+a.name = "Rex";
+b.name = "Max";
+System.out.println(a.name + " " + b.name);
+answer: Rex Max
+hint: Сколько здесь объектов? Посчитай, сколько раз написано new.
+hint: У каждого объекта своя копия поля name.
+explain: Два раза new — значит два разных объекта, у каждого своё поле name. Изменение b не трогает a.
+@END
+
+@OUTPUT m1-out2
+title: The copy that is not a copy
+code:
+Dog a = new Dog();
+a.name = "Rex";
+Dog b = a;
+b.name = "Max";
+System.out.println(a.name);
+answer: Max
+hint: Сколько раз здесь написано new?
+hint: b = a копирует не объект, а адрес.
+explain: new только один, значит и объект один. b = a копирует ссылку: обе переменные указывают на один и тот же объект. Меняем через b — видим через a. Одна из самых частых ловушек на экзаменах.
+@END
+
+@COMPILE m1-comp1
+title: Declared, but empty
+code:
+class Cat {
+    String name;
+}
+
+// in main:
+Cat c;
+System.out.println(c.name);
+compiles: no
+hint: Переменная c объявлена. А объект для неё построен?
+explain: Не скомпилируется: "variable c might not have been initialized". Локальная переменная без значения. Нужно Cat c = new Cat();
+@END
+
+@CHOICE m1-choice1
+title: What does new do?
+prompt: What does the keyword new do?
+option: It declares a variable
+option: It creates an object in memory and returns a reference to it
+option: It copies a class into another class
+option: It imports a class from a library
+correct: b
+hint: Вспомни метафору: чертёж и дом.
+explain: new строит объект (дом) в памяти и возвращает его адрес, который мы кладём в переменную.
+@END
+
+@BUG m1-bug1
+title: Missing something small
+prompt: This code does not compile. Find the bug.
+code:
+class Book {
+    String title;
+}
+
+// in main:
+Book b = new Book;
+b.title = "Java";
+fix:
+Book b = new Book();
+explain: После имени класса в new нужны круглые скобки: new Book(). Это вызов конструктора, даже если он пустой. Про конструкторы — в модуле 2.
+@END
+
+@WRITE m1-write1
+title: Your first blueprint
+prompt: Write a class Laptop with two fields: brand (String) and ram (int). In main, create two laptops with different values and print both brands.
+hint: Сначала класс с полями, потом в main два раза new.
+solution:
+class Laptop {
+    String brand;
+    int ram;
+}
+
+// in main:
+Laptop first = new Laptop();
+first.brand = "Apple";
+first.ram = 16;
+
+Laptop second = new Laptop();
+second.brand = "Lenovo";
+second.ram = 8;
+
+System.out.println(first.brand + " " + second.brand);
+check: The class name starts with a capital letter: Laptop
+check: Two separate objects, each created with new Laptop()
+check: Fields are set through the object: first.brand = ...
+check: Strings in double quotes, numbers without quotes
+@END
