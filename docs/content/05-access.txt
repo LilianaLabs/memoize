@@ -1,6 +1,6 @@
-MODULE 3 | public, private & getters | Who is allowed to touch what
+MODULE 5 | public, private & getters | Who is allowed to touch what
 
-@THEORY m3-theory
+@THEORY acc-theory
 title: Who is allowed to touch what
 text:
 private  →  visible only inside its own class.
@@ -17,7 +17,7 @@ Trap: private belongs to the CLASS, not to the object. Inside class Account you 
 RU: private — только внутри своего класса. Поля прячем, наружу даём геттеры и сеттеры, а сеттер может проверять значение.
 @END
 
-@COMPILE m3-comp1
+@COMPILE acc-comp1
 title: Looking into a private pocket
 code:
 class Account {
@@ -32,7 +32,7 @@ hint: Из какого класса мы читаем balance?
 explain: Не скомпилируется: "balance has private access in Account". Из другого класса private-поле не видно. Нужен публичный геттер getBalance().
 @END
 
-@OUTPUT m3-out1
+@OUTPUT acc-out1
 title: The setter that says no
 code:
 class Temperature {
@@ -59,7 +59,7 @@ hint: Что делает сеттер, если значение не прох�
 explain: 25 проходит проверку и сохраняется. 100 не проходит, и сеттер просто ничего не делает. Остаётся 25. Вот зачем нужны сеттеры: они защищают данные.
 @END
 
-@CHOICE m3-choice1
+@CHOICE acc-choice1
 title: Private for whom?
 prompt: Inside class Account, a method reads other.balance, where other is another Account object and balance is private. What happens?
 option: Compile error: private is per object
@@ -71,10 +71,11 @@ hint: Подумай: private ограничивает объект или кл�
 explain: private ограничивает доступ на уровне КЛАССА. Внутри Account можно читать private-поля любого объекта Account. Так обычно пишут сравнения объектов.
 @END
 
-@BUG m3-mix1
+@BUG acc-mix1
+line: 5
 title: The setter that forgets (mix)
 prompt: After setName("Lamp"), getName() returns null. Find the bug.
-link: m2-out1
+link: ctor-out1
 code:
 class Item {
     private String name;
@@ -91,10 +92,11 @@ fix:
 public void setName(String name) {
     this.name = name;
 }
-explain: Та же ловушка, что в модуле 2: name = name присваивает параметр самому себе. Поле остаётся null. Нужно this.name = name.
+explain: Та же ловушка, что в модуле «Constructors»: name = name присваивает параметр самому себе. Поле остаётся null. Нужно this.name = name.
 @END
 
-@BUG m3-bug1
+@BUG acc-bug1
+line: 5
 title: A getter that gives nothing
 prompt: This getter does not compile. Find the bug.
 code:
@@ -112,7 +114,7 @@ public int getPoints() {
 explain: Метод обещает вернуть int, но ничего не возвращает. Просто написать points; нельзя, нужен return points;
 @END
 
-@WRITE m3-write1
+@WRITE acc-write1
 title: A card that protects money
 prompt: Write a class BankCard with a private double balance. Add deposit(double amount) that adds money only if amount > 0, and getBalance() that returns the balance.
 hint: Поле private, методы public. Проверка — внутри deposit.

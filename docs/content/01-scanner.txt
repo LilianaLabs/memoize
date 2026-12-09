@@ -1,0 +1,130 @@
+MODULE 1 | Scanner: reading input | How a program listens to you
+
+@THEORY scn-theory
+title: How a program listens to you
+text:
+Scanner reads what the user types. It lives in the package java.util, so you must import it.
+
+    import java.util.Scanner;
+    Scanner in = new Scanner(System.in);
+
+System.in is the keyboard. Then you ask for the kind of value you need:
+
+    int age = in.nextInt();
+    double price = in.nextDouble();
+    String word = in.next();
+    String line = in.nextLine();
+
+next() reads ONE word, up to a space. nextLine() reads the WHOLE line.
+
+Trap: nextInt() reads the number but leaves the Enter in the input. The next nextLine() eats that Enter and returns an empty string. Fix: call in.nextLine() once more after nextInt().
+
+Pro tip: create ONE Scanner for the whole program and pass it around. Two Scanners on System.in fight over the same keyboard.
+
+RU: Scanner читает ввод. next() — одно слово, nextLine() — вся строка. После nextInt() в вводе остаётся Enter: съешь его лишним nextLine().
+@END
+
+@CHOICE scn-choice1
+title: One word or the whole line?
+prompt: The user types: Liliana Suleymanova and presses Enter. Which call returns the full name?
+option: in.next()
+option: in.nextLine()
+option: in.nextInt()
+option: in.nextWord()
+correct: b
+hint: Между именем и фамилией пробел. Какой метод читает до пробела, а какой до Enter?
+explain: next() остановится на пробеле и вернёт только "Liliana". nextLine() читает всю строку до Enter. Метода nextWord() не существует.
+@END
+
+@OUTPUT scn-out1
+title: The empty name
+prompt: The user types 25, presses Enter, types Anna, presses Enter. What will this print?
+code:
+Scanner in = new Scanner(System.in);
+int age = in.nextInt();
+String name = in.nextLine();
+System.out.println("[" + name + "]");
+answer: []
+hint: Что осталось во вводе после того, как nextInt() прочитал 25?
+hint: nextLine() читает до ближайшего Enter.
+explain: nextInt() забрал 25, но Enter остался. nextLine() сразу встретил этот Enter и вернул пустую строку. Поэтому печатается []. Исправление: лишний in.nextLine() после nextInt().
+@END
+
+@COMPILE scn-comp1
+title: Forgot something at the top
+code:
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        int n = in.nextInt();
+        System.out.println(n * 2);
+    }
+}
+compiles: no
+hint: Где живёт класс Scanner?
+explain: Не скомпилируется: "cannot find symbol: class Scanner". Scanner лежит в пакете java.util, нужен import java.util.Scanner; в самом начале файла.
+@END
+
+@OUTPUT scn-out2
+title: Only the first word
+prompt: The user types: New York and presses Enter. What will this print?
+code:
+Scanner in = new Scanner(System.in);
+String city = in.next();
+System.out.println(city);
+answer: New
+hint: next() читает до пробела.
+explain: next() читает одно слово, до пробела. Остаток " York" ждёт следующего чтения.
+@END
+
+@BUG scn-bug1
+title: A Scanner that listens to nothing
+prompt: Tap the line with the bug.
+line: 4
+code:
+import java.util.Scanner;
+
+// in main:
+Scanner in = new Scanner();
+int n = in.nextInt();
+fix:
+Scanner in = new Scanner(System.in);
+explain: Scanner нужно сказать, откуда читать. System.in — это клавиатура. Без аргумента такой конструктор не существует, и код не компилируется.
+@END
+
+@PARSONS scn-parsons1
+title: Build a calculator
+prompt: Put the lines in order: the program reads two numbers and prints their sum.
+lines:
+import java.util.Scanner;
+public class Sum {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        int a = in.nextInt();
+        int b = in.nextInt();
+        System.out.println(a + b);
+    }
+}
+hint: import всегда первый. Scanner нужно создать до того, как читать числа.
+explain: Порядок: import → класс → main → создаём Scanner → читаем → печатаем → закрываем скобки. Читать до создания Scanner нельзя.
+@END
+
+@WRITE scn-write1
+title: Hello, next year
+prompt: Read a name (one word) and an age. Print: Anna, next year you will be 26
+hint: next() для имени, nextInt() для возраста. Плюс 1 считается внутри println.
+solution:
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        String name = in.next();
+        int age = in.nextInt();
+        System.out.println(name + ", next year you will be " + (age + 1));
+    }
+}
+check: import java.util.Scanner; is the first line
+check: One Scanner on System.in
+check: (age + 1) is in brackets, otherwise Java glues "2" and "1" into "251"
+@END

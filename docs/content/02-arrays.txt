@@ -1,0 +1,153 @@
+MODULE 2 | Arrays | Many values in one variable
+
+@THEORY arr-theory
+title: Many values in one variable
+text:
+An array keeps many values of ONE type in a row of numbered boxes.
+
+    int[] scores = new int[5];
+    int[] primes = {2, 3, 5, 7};
+
+Boxes are numbered from 0. The last index is length - 1.
+A new array is filled with default values: 0 for numbers, false for boolean, null for objects.
+
+length is a FIELD, without brackets: scores.length
+For a String it is a METHOD, with brackets: name.length()
+
+Going outside the boxes compiles fine, but crashes at run time with ArrayIndexOutOfBoundsException.
+
+Arrays are objects: int[] b = a; copies the ADDRESS, not the boxes.
+
+Pro tip: the classic loop is for (int i = 0; i < a.length; i++). Write < and never <=.
+
+RU: массив — ряд пронумерованных ячеек одного типа. Нумерация с 0, последний индекс length - 1. У массива length без скобок, у String — length().
+@END
+
+@OUTPUT arr-out1
+title: Default values
+code:
+int[] a = new int[3];
+a[1] = 5;
+System.out.println(a[0] + a[1] + a[2]);
+answer: 5
+hint: Что лежит в ячейках нового массива int, если в них ничего не записали?
+explain: Новый массив int заполнен нулями. 0 + 5 + 0 = 5.
+@END
+
+@OUTPUT arr-out2
+title: The last box
+code:
+int[] a = {2, 4, 6};
+System.out.println(a.length + a[a.length - 1]);
+answer: 9
+hint: Сколько элементов в массиве? И какой индекс у последнего?
+explain: length равен 3. Последний индекс 3 - 1 = 2, там лежит 6. 3 + 6 = 9.
+@END
+
+@COMPILE arr-comp1
+title: Brackets or no brackets?
+code:
+int[] a = {1, 2, 3};
+System.out.println(a.length());
+compiles: no
+hint: length у массива — это поле или метод?
+explain: Не скомпилируется: у массива length — поле, без скобок: a.length. Скобки нужны у String: name.length(). Классическая путаница.
+@END
+
+@CHOICE arr-choice1
+title: One box too far
+prompt: int[] a = new int[4];  then  a[4] = 1;  What happens?
+option: Compile error
+option: It compiles, but crashes at run time with ArrayIndexOutOfBoundsException
+option: It writes 1 into the last box
+option: Java makes the array bigger
+correct: b
+hint: Какие индексы есть у массива из 4 элементов?
+explain: Индексы 0, 1, 2, 3. Индекса 4 нет. Компилятор этого не проверяет, поэтому код компилируется, но при запуске падает с ArrayIndexOutOfBoundsException. Размер массива после создания не меняется.
+@END
+
+@OUTPUT arr-out3
+title: Sum of the even ones
+code:
+int[] a = {1, 2, 3, 4};
+int sum = 0;
+for (int i = 0; i < a.length; i++) {
+    if (a[i] % 2 == 0) {
+        sum += a[i];
+    }
+}
+System.out.println(sum);
+answer: 6
+hint: % 2 == 0 значит «делится на 2 без остатка».
+explain: Чётные числа здесь 2 и 4. 2 + 4 = 6.
+@END
+
+@OUTPUT arr-mix1
+title: Two names, one array (mix)
+link: cls-out2
+code:
+int[] a = {1, 2, 3};
+int[] b = a;
+b[0] = 9;
+System.out.println(a[0]);
+answer: 9
+hint: b = a копирует ячейки или адрес?
+explain: Массив — объект. b = a копирует адрес, обе переменные смотрят на один массив. Меняем через b — видим через a. Та же ловушка, что с объектами в теме «Classes».
+@END
+
+@BUG arr-bug1
+title: One step too many
+prompt: Tap the line that will crash the program.
+line: 3
+code:
+int[] a = {5, 8, 1};
+int sum = 0;
+for (int i = 0; i <= a.length; i++) {
+    sum += a[i];
+}
+fix:
+for (int i = 0; i < a.length; i++) {
+explain: При i <= a.length цикл доходит до i = 3, а индекса 3 нет: ArrayIndexOutOfBoundsException. Нужно строго меньше: i < a.length.
+@END
+
+@PARSONS arr-parsons1
+title: Find the biggest
+prompt: Put the lines in order: find the biggest number in the array.
+lines:
+int[] a = {7, 3, 9, 4};
+int max = a[0];
+for (int i = 1; i < a.length; i++) {
+    if (a[i] > max) {
+        max = a[i];
+    }
+}
+System.out.println(max);
+hint: Начни с того, что первый элемент считается самым большим.
+explain: Классический алгоритм: берём a[0] как кандидата, идём по остальным, и если нашли больше, обновляем max. Печатаем после цикла, а не внутри.
+@END
+
+@WRITE arr-write1
+title: Average of five
+prompt: Read 5 whole numbers with Scanner into an array, then print their average as a double.
+hint: Сначала цикл, который читает в a[i]. Потом второй цикл для суммы. Дели на 5.0, а не на 5.
+solution:
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+        int[] numbers = new int[5];
+        for (int i = 0; i < numbers.length; i++) {
+            numbers[i] = in.nextInt();
+        }
+        int sum = 0;
+        for (int i = 0; i < numbers.length; i++) {
+            sum += numbers[i];
+        }
+        System.out.println(sum / 5.0);
+    }
+}
+check: The array has size 5 and the loops use i < numbers.length
+check: Numbers are read into numbers[i]
+check: You divide by 5.0: int / int would cut off the decimals
+@END

@@ -1,6 +1,6 @@
-MODULE 5 | Calling another class | How classes talk to each other
+MODULE 7 | Calling another class | How classes talk to each other
 
-@THEORY m5-theory
+@THEORY call-theory
 title: How classes talk to each other
 text:
 Instance method: first create an object, then call the method on it.
@@ -21,7 +21,7 @@ Java passes a COPY. For an int, the method gets a copy of the number. For an obj
 RU: объект.метод() для обычных методов, Класс.метод() для static. Результат нужно сохранить. В метод уходит копия: число не изменится, а объект по адресу — изменится.
 @END
 
-@OUTPUT m5-out1
+@OUTPUT call-out1
 title: The result nobody saved
 code:
 class Calculator {
@@ -40,7 +40,7 @@ hint: Куда делся результат второго вызова?
 explain: Первый результат сохранён в r. Второй вызов вернул 20, но его никто не сохранил, и он потерялся. Печатаем r, то есть 5.
 @END
 
-@COMPILE m5-comp1
+@COMPILE call-comp1
 title: Forgot the argument
 code:
 class Greeter {
@@ -56,7 +56,7 @@ hint: Сколько параметров у greet и сколько мы пер
 explain: Не скомпилируется: greet ждёт один String, а мы передали ноль аргументов. Нужно Greeter.greet("Liliana").
 @END
 
-@OUTPUT m5-out2
+@OUTPUT call-out2
 title: Passing an object
 code:
 class Counter {
@@ -84,7 +84,7 @@ hint: Helper получает копию адреса. Это тот же объ
 explain: В twice уходит копия адреса того же объекта, поэтому оба inc() меняют k. Плюс ещё один inc() в main. Итого 3.
 @END
 
-@OUTPUT m5-out3
+@OUTPUT call-out3
 title: The number that did not change
 code:
 class Util {
@@ -102,7 +102,7 @@ hint: Метод получил саму переменную n или копи�
 explain: Для int в метод уходит копия числа. Метод меняет свою копию x, а n остаётся 5. Сравни с прошлым заданием: там объект менялся, потому что копировался адрес.
 @END
 
-@CHOICE m5-choice1
+@CHOICE call-choice1
 title: Which call works?
 prompt: Class Printer has a NON-static method void print(String s). Which line in ANOTHER class works?
 option: Printer.print("x");
@@ -111,13 +111,14 @@ option: print("x");
 option: Printer p; p.print("x");
 correct: b
 hint: Нужен настоящий объект. А в варианте d объект есть?
-explain: Нужен объект: new Printer().print("x"). Вариант a — только для static-методов. Вариант c ищет print в текущем классе. Вариант d не скомпилируется: p объявлена, но объекта нет (помнишь модуль 1?).
+explain: Нужен объект: new Printer().print("x"). Вариант a — только для static-методов. Вариант c ищет print в текущем классе. Вариант d не скомпилируется: p объявлена, но объекта нет (помнишь модуль «Classes»?).
 @END
 
-@BUG m5-mix1
+@BUG call-mix1
+line: 4,5
 title: The shop that cannot count (mix)
 prompt: Shop.addItem(5.0) is called from main, but the code does not compile. Find the bug.
-link: m4-comp1
+link: stat-comp1
 code:
 class Shop {
     double total;
@@ -134,10 +135,10 @@ s.addItem(5.0);
 
 // way 2: one total for everyone
 static double total;
-explain: static-метод не видит обычное поле total: непонятно, чьё оно. Либо убери static у метода и вызывай через объект, либо сделай total static. Это смесь модулей 4 и 5.
+explain: static-метод не видит обычное поле total: непонятно, чьё оно. Либо убери static у метода и вызывай через объект, либо сделай total static. Это смесь тем static и вызова методов.
 @END
 
-@WRITE m5-write1
+@WRITE call-write1
 title: Two classes, one program
 prompt: Write a class Recipe with private fields name and minutes, a constructor, a getter getName() and a method isQuick() that returns true if minutes <= 20. In a separate class Main, create two recipes and print the name of each quick one.
 hint: isQuick возвращает boolean. В main вызови его через объект внутри if.

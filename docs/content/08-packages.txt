@@ -1,0 +1,182 @@
+MODULE 8 | Files & packages | Where classes live and how they find each other
+
+@THEORY pkg-theory
+title: Where classes live
+text:
+One public class = one file with the SAME name. public class Account lives in Account.java.
+
+A package is a folder of classes. The first line of the file says which one:
+
+    package bank;
+
+Classes in the SAME package see each other without import.
+A class from ANOTHER package needs two things: it must be public, and you must import it.
+
+    import bank.Account;
+
+No modifier means package-private: visible only inside its own package.
+
+In IntelliJ: right-click on src → New → Package creates a folder-package. Right-click on the package → New → Java Class creates a class in its own file.
+
+Pro tip: package names are all lowercase, class names start with a capital letter.
+
+RU: один public-класс — один файл с тем же именем. Пакет — папка. Из другого пакета класс виден, только если он public и импортирован.
+@END
+
+@CHOICE pkg-choice1
+title: Two public classes, one file
+prompt: The file Main.java contains public class Main and public class Helper. What happens?
+option: Everything is fine
+option: Compile error: public class Helper must be in its own file Helper.java
+option: Helper becomes private automatically
+option: Only Helper is compiled
+correct: b
+hint: Какое правило связывает public-класс и имя файла?
+explain: В одном файле может быть только один public-класс, и его имя совпадает с именем файла. Helper нужно вынести в Helper.java или убрать у него public.
+@END
+
+@COMPILE pkg-comp1
+title: Same package, no import
+code:
+// file: shop/Product.java
+package shop;
+class Product {
+    String name;
+}
+
+// file: shop/Cart.java
+package shop;
+class Cart {
+    Product first = new Product();
+}
+compiles: yes
+hint: В каком пакете лежат оба класса?
+explain: Скомпилируется. Оба класса в пакете shop, поэтому видят друг друга без import и даже без public.
+@END
+
+@COMPILE pkg-comp2
+title: Forgot to open the door
+code:
+// file: bank/Account.java
+package bank;
+class Account {
+    public double balance;
+}
+
+// file: app/Main.java
+package app;
+import bank.Account;
+public class Main {
+    public static void main(String[] args) {
+        Account a = new Account();
+    }
+}
+compiles: no
+hint: import есть. А виден ли сам класс Account из другого пакета?
+explain: Не скомпилируется. У класса Account нет public, значит он виден только внутри пакета bank. import не помогает, если дверь закрыта. Нужно public class Account.
+@END
+
+@CHOICE pkg-choice2
+title: What is missing?
+prompt: Main is in package app. It uses public class Account from package bank. Which line must Main have?
+option: package bank;
+option: import bank.Account;
+option: import Account;
+option: extends bank.Account
+correct: b
+hint: Класс из чужого пакета подключается через полное имя: пакет.Класс.
+explain: Нужно import bank.Account; вверху файла Main, после строки package app;. Вариант a поменял бы пакет самого Main.
+@END
+
+@BUG pkg-bug1
+title: The wrong name on the door
+prompt: The file is called Account.java. Tap the line with the bug.
+line: 3
+code:
+package bank;
+
+public class BankAccount {
+    private double balance;
+}
+fix:
+public class Account {
+explain: Имя public-класса обязано совпадать с именем файла. Либо переименуй класс в Account, либо файл в BankAccount.java. В IntelliJ: правая кнопка → Refactor → Rename переименует и то и другое сразу.
+@END
+
+@OUTPUT pkg-mix1
+title: Bank, part 1 (mix)
+link: call-out2
+code:
+// file: bank/Account.java
+package bank;
+public class Account {
+    private double balance;
+    public void deposit(double amount) {
+        if (amount > 0) { balance += amount; }
+    }
+    public double getBalance() { return balance; }
+}
+
+// file: app/Main.java
+package app;
+import bank.Account;
+public class Main {
+    public static void main(String[] args) {
+        Account a = new Account();
+        a.deposit(100);
+        a.deposit(-50);
+        System.out.println(a.getBalance());
+    }
+}
+answer: 100.0
+hint: Что делает deposit с отрицательной суммой? И как печатается double?
+explain: -50 не проходит проверку amount > 0. Баланс 100, а double печатается с точкой: 100.0. Здесь сразу три темы: пакеты, private с геттером и вызов методов другого класса.
+@END
+
+@WRITE pkg-write1
+title: Bank, stage 1
+prompt: In IntelliJ create package bank with public class Account: private double balance, deposit(double) that ignores amounts <= 0, withdraw(double) that only works if there is enough money, and getBalance(). In package app create Main that imports Account, deposits 200, withdraws 50, and prints the balance.
+hint: Сначала New → Package bank, потом в нём New → Java Class Account. Потом пакет app и класс Main.
+solution:
+// file: bank/Account.java
+package bank;
+
+public class Account {
+    private double balance;
+
+    public void deposit(double amount) {
+        if (amount > 0) {
+            balance += amount;
+        }
+    }
+
+    public void withdraw(double amount) {
+        if (amount > 0 && amount <= balance) {
+            balance -= amount;
+        }
+    }
+
+    public double getBalance() {
+        return balance;
+    }
+}
+
+// file: app/Main.java
+package app;
+
+import bank.Account;
+
+public class Main {
+    public static void main(String[] args) {
+        Account acc = new Account();
+        acc.deposit(200);
+        acc.withdraw(50);
+        System.out.println(acc.getBalance());
+    }
+}
+check: Two packages: bank and app, each class in its own file
+check: Account is public, its methods are public, balance is private
+check: Main has import bank.Account;
+check: withdraw checks amount <= balance before taking money
+check: It prints 150.0
+@END

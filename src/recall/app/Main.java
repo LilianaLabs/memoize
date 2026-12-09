@@ -14,7 +14,7 @@ import java.nio.file.Path;
  */
 public class Main {
 
-    private static final Path CONTENT_FOLDER = Path.of("content");
+    private static final Path CONTENT_FOLDER = Path.of("docs", "content");
     private static final Path DATA_FOLDER = Path.of("data");
 
     public static void main(String[] args) {

@@ -1,6 +1,6 @@
-MODULE 1 | Classes & objects | A class is the blueprint, an object is the house
+MODULE 3 | Classes & objects | A class is the blueprint, an object is the house
 
-@THEORY m1-theory
+@THEORY cls-theory
 title: Blueprint and house
 text:
 A class is a blueprint. It describes what an object HAS (fields) and what it CAN DO (methods).
@@ -15,7 +15,7 @@ A variable of a class type does not hold the object itself. It holds a REFERENCE
 RU: класс — чертёж, объект — дом по чертежу. new строит дом, а переменная хранит его адрес.
 @END
 
-@OUTPUT m1-out1
+@OUTPUT cls-out1
 title: Two objects, two names
 code:
 class Dog {
@@ -34,7 +34,7 @@ hint: У каждого объекта своя копия поля name.
 explain: Два раза new — значит два разных объекта, у каждого своё поле name. Изменение b не трогает a.
 @END
 
-@OUTPUT m1-out2
+@OUTPUT cls-out2
 title: The copy that is not a copy
 code:
 Dog a = new Dog();
@@ -48,7 +48,7 @@ hint: b = a копирует не объект, а адрес.
 explain: new только один, значит и объект один. b = a копирует ссылку: обе переменные указывают на один и тот же объект. Меняем через b — видим через a. Одна из самых частых ловушек на экзаменах.
 @END
 
-@COMPILE m1-comp1
+@COMPILE cls-comp1
 title: Declared, but empty
 code:
 class Cat {
@@ -63,7 +63,7 @@ hint: Переменная c объявлена. А объект для неё �
 explain: Не скомпилируется: "variable c might not have been initialized". Локальная переменная без значения. Нужно Cat c = new Cat();
 @END
 
-@CHOICE m1-choice1
+@CHOICE cls-choice1
 title: What does new do?
 prompt: What does the keyword new do?
 option: It declares a variable
@@ -75,7 +75,8 @@ hint: Вспомни метафору: чертёж и дом.
 explain: new строит объект (дом) в памяти и возвращает его адрес, который мы кладём в переменную.
 @END
 
-@BUG m1-bug1
+@BUG cls-bug1
+line: 6
 title: Missing something small
 prompt: This code does not compile. Find the bug.
 code:
@@ -88,10 +89,10 @@ Book b = new Book;
 b.title = "Java";
 fix:
 Book b = new Book();
-explain: После имени класса в new нужны круглые скобки: new Book(). Это вызов конструктора, даже если он пустой. Про конструкторы — в модуле 2.
+explain: После имени класса в new нужны круглые скобки: new Book(). Это вызов конструктора, даже если он пустой. Про конструкторы — в следующем модуле.
 @END
 
-@WRITE m1-write1
+@WRITE cls-write1
 title: Your first blueprint
 prompt: Write a class Laptop with two fields: brand (String) and ram (int). In main, create two laptops with different values and print both brands.
 hint: Сначала класс с полями, потом в main два раза new.

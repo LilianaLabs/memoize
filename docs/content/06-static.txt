@@ -1,6 +1,6 @@
-MODULE 4 | static vs instance | One for the class, one for each object
+MODULE 6 | static vs instance | One for the class, one for each object
 
-@THEORY m4-theory
+@THEORY stat-theory
 title: One for all, or one for each
 text:
 static belongs to the CLASS: there is only ONE copy, shared by all objects.
@@ -18,7 +18,7 @@ main is static too. That is why you so often see: "non-static ... cannot be refe
 RU: static — одна копия на весь класс. Обычное поле — своё у каждого объекта. Из static-метода нельзя трогать обычные поля: непонятно, чьи.
 @END
 
-@OUTPUT m4-out1
+@OUTPUT stat-out1
 title: The shared counter
 code:
 class Box {
@@ -40,7 +40,7 @@ hint: total общий для всех, а id у каждого свой.
 explain: total один на класс: после двух new он равен 2. id копирует значение total в момент рождения объекта: у a это 1, у b это 2.
 @END
 
-@COMPILE m4-comp1
+@COMPILE stat-comp1
 title: A static method reaching for a field
 code:
 public class Counter {
@@ -55,7 +55,7 @@ hint: У static-метода есть объект? Чей count он долже
 explain: Не скомпилируется: "non-static variable count cannot be referenced from a static context". Исправить можно двумя способами: убрать static у метода или сделать count static.
 @END
 
-@OUTPUT m4-out2
+@OUTPUT stat-out2
 title: One light for everyone
 code:
 class Light {
@@ -72,7 +72,7 @@ hint: Сколько копий поля on существует?
 explain: on — static, копия одна на весь класс. Меняем через a — меняется для всех. Java разрешает писать a.on, но правильнее Light.on, чтобы не обманывать себя.
 @END
 
-@CHOICE m4-choice1
+@CHOICE stat-choice1
 title: Calling from main
 prompt: Class Main has a NON-static method greet(). How do you call it from the static main method of Main?
 option: greet();
@@ -84,7 +84,8 @@ hint: Для не-static метода нужен объект. А в static main
 explain: Сначала создаём объект: new Main().greet(). Варианты a и b подходят только для static-метода, а this в static-методе не существует.
 @END
 
-@BUG m4-bug1
+@BUG stat-bug1
+line: 7
 title: Hello from nowhere
 prompt: This code does not compile. Find the bug and think of two ways to fix it.
 code:
@@ -106,9 +107,9 @@ new Main().hello();
 explain: main — static, а hello — нет. Из static-контекста нельзя вызвать метод объекта без самого объекта. На этой ошибке спотыкаются почти все.
 @END
 
-@COMPILE m4-mix1
+@COMPILE stat-mix1
 title: Static, but private (mix)
-link: m3-comp1
+link: acc-comp1
 code:
 class Wallet {
     private static double balance = 100;
@@ -121,7 +122,7 @@ hint: static разрешает обращаться через имя клас�
 explain: Не скомпилируется. static позволяет писать Wallet.balance без объекта, но private всё равно закрывает поле от других классов. Это разные вещи: static отвечает на вопрос «чьё», private — «кому видно».
 @END
 
-@WRITE m4-write1
+@WRITE stat-write1
 title: Numbered tickets
 prompt: Write a class Ticket. Each new ticket gets its own number: 1, 2, 3... Use a static field sold and an instance field number. Add a static method getSold().
 hint: В конструкторе сначала увеличь sold, потом сохрани его в number.

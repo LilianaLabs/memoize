@@ -1,53 +1,54 @@
 # Recall
 
-A small Java console app I made for myself: a spaced-repetition trainer for Java OOP.
-It shows theory and tasks ("trace the output", "will it compile?", "find the bug", "write it")
-and uses the Leitner method, so what I forget comes back sooner and what I know comes back rarely.
+A Java trainer I made for myself, because the courses I tried felt slow and paywalled,
+and I needed practice, not just theory.
 
-Built with AI as my teacher. Standard Java only, no libraries.
+It mixes short theory with tasks (trace the output, will it compile, find the bug,
+build the code from lines, write it yourself) and uses spaced repetition:
+what I forget comes back sooner, what I know comes back rarely.
+A mistake brings a *different* task on the same idea, and missed "mix" tasks
+send the older topic back for review.
 
-## Run
+Built with AI as my teacher and pair programmer.
 
-```bash
-./run.sh
+## Use it
+
+- **Phone:** open the GitHub Pages link and choose *Add to Home Screen*. Works offline.
+- **Laptop:** double-click `Recall.command`. It opens Recall in the browser.
+- **Terminal version (Java):** double-click `Recall Console.command`, or run `./run.sh`.
+
+Progress is saved only on the device you use.
+
+## What is inside
+
+```
+docs/                 the app (HTML, CSS, JavaScript), served by GitHub Pages
+  content/            THE COURSE: one text file per module, shared by both apps
+  js/                 app.js (screens), engine.js (Leitner, checking, XP), content.js (reads the course)
+src/recall/           the Java console version
+  model/              Card (abstract) + 6 card types, Module, Course
+  data/               ContentLoader, Storage
+  ui/                 ConsoleUI (colors, frames, code highlighting)
+  app/                Main, StudySession, Screens, Stats
 ```
 
-Or open the folder in IntelliJ and run `recall.app.Main` (working directory: this folder).
-Colors look best in the macOS Terminal.
+## Modules
 
-## Map of the house
-
-```
-src/recall/
-  app/    Main (front door: menu), StudySession (one lesson), Screens (menu rooms), Stats (numbers)
-  model/  Card (abstract) + 6 kinds of cards, Module, Course, CardData
-  data/   ContentLoader (reads content/*.txt), Storage (saves progress to data/)
-  ui/     ConsoleUI (all colors, frames, code highlighting)
-content/  the course: one text file per module, written by hand
-data/     my progress (created on first run, not in Git)
-```
-
-## Kinds of cards (polymorphism)
-
-| Class | Task | Checked by |
-|---|---|---|
-| TheoryCard | read a short rule | me |
-| OutputTask | type what the code prints | the app |
-| CompileTask | will it compile? y / n | the app |
-| ChoiceTask | a, b, c or d | the app |
-| BugTask | find the bug, compare with the fix | me |
-| WriteTask | write code, compare with a model solution and checklist | me |
-
-## Leitner boxes
-
-Box 1 every session, box 2 every 2nd, box 3 every 4th, box 4 every 8th, box 5 every 16th.
-Right answer: one box up. Wrong answer: back to box 1.
-A "mix" task that goes wrong also sends the older topic it is linked to back to box 1.
-A new module opens when 80% of the tasks in the previous one are in box 2 or higher.
+1. Scanner: reading input
+2. Arrays
+3. Classes & objects
+4. Constructors & this
+5. public, private & getters
+6. static vs instance
+7. Calling another class
+8. Files & packages (Bank, stage 1)
 
 ## Roadmap
 
-- v0.1 (now): modules 1–5, built-in hints
-- v0.2: modules 6–12 (inheritance, polymorphism, abstract, interfaces, exceptions, enum)
-- v0.3: dates instead of sessions (LocalDate), topic decks
-- v1.0: an AI helper that explains a task when I am stuck
+- More basics: types, operators, loops, Strings, methods
+- OOP: overloading, inheritance, polymorphism, abstract classes, interfaces, exceptions, enum
+- **Programmer thinking:** exam-style word problems (shop, library, game club, vending machine)
+  broken into classes, fields and methods step by step
+- Real code checking on the laptop: write code, press Run, see the tests pass
+- Topic decks by date instead of by session
+- An AI helper for "explain this to me" moments
