@@ -71,7 +71,7 @@ java tools/ContentCheck.java
   broken into classes, fields and methods step by step
 - Real code checking on the laptop: write code, press Run, see the tests pass
 - Topic decks by date instead of by session
-- Sync between devices (backup to a file already works)
+- Automatic sync with an account (a sync link already works, no server)
 - An AI helper for "explain this to me" moments
 
 ## License

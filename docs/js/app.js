@@ -1,7 +1,7 @@
 // Memoize: an IDE-style Java trainer. Project tree = course, files = tasks, Run console = feedback.
 import { loadCourse } from './content.js';
 import * as E from './engine.js';
-import { loadState, saveState, resetState, addXp, touchStreak, currentStreak, dailyXp, saveBackup, readBackup, daysSinceBackup, askToKeepData } from './store.js';
+import { loadState, saveState, resetState, addXp, touchStreak, currentStreak, dailyXp, saveBackup, readBackup, daysSinceBackup, askToKeepData, makeSyncLink, readSyncLink } from './store.js';
 import { sound, setSound } from './sound.js';
 import { highlight, escapeHtml } from './highlight.js';
 
@@ -369,9 +369,10 @@ function settingsHtml() {
     ${t('sound', 'sound', 'Short interface sounds (Kenney, CC0)')}
     ${t('vibration', 'vibration', 'On Android phones')}
     <label class="set"><span><code>"dailyGoal"</code>: XP per day</span><select data-goal>${[30, 50, 100, 150].map(g => `<option ${g === s.dailyGoal ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
-    <h2>## Backup</h2><p>Progress lives only in this browser. Save it as a small file (boxes and XP, nothing personal) and keep it in Files, iCloud or Telegram Saved Messages. On a new phone: Load progress.</p>
+    <h2>## Backup &amp; sync</h2><p>Progress lives only in this browser. Pack it into a sync link (boxes and XP, nothing personal) and keep it in Telegram Saved Messages. On another device: copy the link, then Paste sync link.</p>
     <p class="tagline">${backupNote()}</p>
-    <div class="cta"><button class="ghost-btn" data-act="backup">⇩ Save progress</button> <button class="ghost-btn" data-act="restore">⇧ Load progress</button></div>
+    <div class="cta"><button class="ghost-btn" data-act="synccopy">🔗 Copy sync link</button> <button class="ghost-btn" data-act="syncpaste">⇥ Paste sync link</button></div>
+    <p class="tagline">Or as a file: <button class="link-btn" data-act="backup">save file</button> · <button class="link-btn" data-act="restore">load file</button></p>
     <input type="file" accept=".json,application/json" data-restore hidden>
     <h2>## Install on your phone</h2><p>iPhone: Safari → Share → Add to Home Screen. Android: Chrome menu → Install app.</p>
     <h2>## About</h2><p>Memoize v0.5. A Java trainer I made for myself, built with AI as my teacher. Progress stays only on this device, until you save a backup.</p>
@@ -397,18 +398,51 @@ function primaryAction() {
   return { label: '▶ Run', disabled: !ready };
 }
 
+/** Asks first, then replaces the progress on this device with a backup (file or sync link). */
+function applyBackup(b) {
+  const seen = Object.keys(b.state.cards).length;
+  if (confirm(`Load progress from ${b.exported} (${seen} file${seen === 1 ? '' : 's'} practised, ${b.state.xp} XP)? It replaces the progress on this device.`)) {
+    state = b.state; saveState(state); log('<span class="ok">✔ progress loaded</span>'); showWelcome();
+  }
+}
+
+async function copySyncLink() {
+  const url = await makeSyncLink(state);
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: 'Memoize progress', url }); log('<span class="ok">✔ sync link sent</span>'); render(); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); log('<span class="ok">✔ sync link copied: paste it into Telegram Saved Messages</span>'); }
+  catch (e) { prompt('Copy this sync link:', url); }
+  render();
+}
+
+async function pasteSyncLink() {
+  let text = '';
+  try { text = await navigator.clipboard.readText(); } catch (e) { /* no clipboard access: ask instead */ }
+  if (!text.includes('#sync=')) text = prompt('Paste your Memoize sync link:') || '';
+  if (!text) return;
+  try {
+    const b = await readSyncLink(text);
+    if (!b) throw new Error('This is not a Memoize sync link.');
+    applyBackup(b);
+  } catch (e) { alert(e.message); }
+}
+
+/** Opened through a sync link? Offer to load it, then clean the address bar. */
+async function loadFromAddress() {
+  if (!location.hash.startsWith('#sync=')) return;
+  const hash = location.hash;
+  history.replaceState(null, '', location.pathname + location.search);
+  try { const b = await readSyncLink(hash); if (b) applyBackup(b); } catch (e) { alert(e.message); }
+}
+
 function bind() {
   $$('[data-act]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); act(el.dataset.act, el); }));
   $$('[data-restore]').forEach(el => el.addEventListener('change', async () => {
     const f = el.files[0];
     if (!f) return;
-    try {
-      const b = readBackup(await f.text());
-      const seen = Object.keys(b.state.cards).length;
-      if (confirm(`Load progress from ${b.exported} (${seen} file${seen === 1 ? '' : 's'} practised, ${b.state.xp} XP)? It replaces the progress on this device.`)) {
-        state = b.state; saveState(state); log('<span class="ok">✔ progress loaded</span>'); showWelcome();
-      }
-    } catch (e) { alert(e.message); }
+    try { applyBackup(readBackup(await f.text())); } catch (e) { alert(e.message); }
     el.value = '';
   }));
   $$('[data-tab]').forEach(el => el.addEventListener('click', () => openFromTab(el.dataset.tab)));
@@ -479,6 +513,8 @@ function act(name) {
     case 'backup':
       saveBackup(state).then(r => { if (r !== 'cancelled') { log('<span class="ok">✔ progress saved to a file</span>'); render(); } });
       break;
+    case 'synccopy': copySyncLink(); break;
+    case 'syncpaste': pasteSyncLink(); break;
     case 'restore': document.querySelector('[data-restore]').click(); break;
     case 'hint': showHint(); break;
     case 'why': {
@@ -718,10 +754,11 @@ async function init() {
     log('<span class="muted">Memoize v0.5 · course loaded: ' + course.length + ' packages, ' + E.allCards(course).length + ' files</span>');
     const practised = Object.keys(state.cards).length;
     if (practised >= 10 && daysSinceBackup(state) >= 7) {
-      log(`<span class="info">⚠ ${state.lastBackup ? 'your last backup is ' + daysSinceBackup(state) + ' days old' : 'no backup of your progress yet'}: settings.json → Save progress</span>`);
+      log(`<span class="info">⚠ ${state.lastBackup ? 'your last backup is ' + daysSinceBackup(state) + ' days old' : 'no backup of your progress yet'}: settings.json → Copy sync link</span>`);
     }
     askToKeepData();
     render();
+    loadFromAddress();
   } catch (err) {
     app.innerHTML = `<p style="padding:20px">Could not load the course. ${escapeHtml(String(err))}</p>`;
   }

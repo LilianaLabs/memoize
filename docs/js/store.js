@@ -103,6 +103,38 @@ export function daysSinceBackup(state) {
   return Math.round((new Date(today()) - new Date(state.lastBackup)) / 86400000);
 }
 
+// ── sync link: the whole progress packed into the part of the link after "#".
+// Browsers never send that part to the server, so it goes only where you paste it.
+
+const SYNC = '#sync=';
+
+async function pipe(bytes, stream) {
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+}
+const toB64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fromB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+
+export async function makeSyncLink(state) {
+  state.lastBackup = today();
+  saveState(state);
+  const json = new TextEncoder().encode(JSON.stringify({ app: 'memoize', exported: today(), state }));
+  const packed = typeof CompressionStream === 'function' ? 'z' + toB64(await pipe(json, new CompressionStream('deflate-raw'))) : 'j' + toB64(json);
+  return location.origin + location.pathname + SYNC + packed;
+}
+
+/** Finds a sync link in any text (a pasted link or the page address). Returns { state, exported } or null. */
+export async function readSyncLink(text) {
+  const at = String(text || '').indexOf(SYNC);
+  if (at < 0) return null;
+  const packed = text.slice(at + SYNC.length).trim();
+  let bytes;
+  try {
+    bytes = fromB64(packed.slice(1));
+    if (packed[0] === 'z') bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
+  } catch (e) { throw new Error('This sync link is broken or cut short. Copy the whole link again.'); }
+  return readBackup(new TextDecoder().decode(bytes));
+}
+
 /** Asks the browser not to clear our storage when space runs low. */
 export function askToKeepData() {
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ignore */ }

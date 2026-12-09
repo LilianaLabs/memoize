@@ -172,3 +172,6 @@
 .how-k.self { background: var(--pink, #ff5c8a); color: var(--ink); }
 .how-k.lang { background: var(--cobalt); color: #fff; }
 @media (max-width: 760px) { .how { grid-template-columns: 1fr; } }
+
+/* small text buttons inside a sentence (file backup) */
+.link-btn { background: none; border: 0; padding: 0; color: var(--cobalt-2); text-decoration: underline; font: inherit; cursor: pointer; }
