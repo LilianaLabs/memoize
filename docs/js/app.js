@@ -1,7 +1,7 @@
 // Memoize: an IDE-style Java trainer. Project tree = course, files = tasks, Run console = feedback.
 import { loadCourse } from './content.js';
 import * as E from './engine.js';
-import { loadState, saveState, resetState, addXp, touchStreak, currentStreak, dailyXp, saveBackup, readBackup, daysSinceBackup, askToKeepData, makeSyncLink, readSyncLink } from './store.js';
+import { loadState, saveState, resetState, addXp, touchStreak, currentStreak, dailyXp, saveBackup, readBackup, daysSinceBackup, askToKeepData, makeSyncLink, readSyncLink, inAppBrowser, storageWorks } from './store.js';
 import { sound, setSound } from './sound.js';
 import { highlight, escapeHtml } from './highlight.js';
 
@@ -204,6 +204,19 @@ function mainHtml() {
 const scribble = (cls = '') => `<svg class="scribble ${cls}" viewBox="0 0 120 70" aria-hidden="true"><path d="M6 52 C 26 10, 58 6, 66 30 C 72 48, 50 56, 46 40 C 42 24, 74 14, 104 22"/><path d="M92 12 L106 22 L92 32"/></svg>`;
 const sticker = text => `<svg class="sticker" viewBox="0 0 120 120" aria-hidden="true"><defs><path id="st-c" d="M60,60 m-45,0 a45,45 0 1,1 90,0 a45,45 0 1,1 -90,0"/></defs><circle cx="60" cy="60" r="58" class="st-bg"/><g class="st-spin"><text class="st-text"><textPath href="#st-c" textLength="280" lengthAdjust="spacingAndGlyphs">${text}</textPath></text></g><path class="st-mark" d="M42 66 C 50 46, 70 44, 76 58 M70 48 L78 58 L66 62"/></svg>`;
 
+/** A loud note when progress is likely to vanish: an app's mini browser or blocked storage. */
+function storageWarning() {
+  const app = inAppBrowser();
+  if (!storageWorks()) {
+    return `<div class="save-warn"><b>⚠ Progress can't be saved here</b><p>This browser blocks storage (private mode?). Open Memoize in a normal Safari or Chrome tab, then add it to your Home Screen.</p></div>`;
+  }
+  if (app) {
+    return `<div class="save-warn"><b>⚠ You're inside ${app}</b><p>Its mini browser can forget your progress when you close it. Tap <b>•••</b> → <b>Open in browser</b>, then Share → <b>Add to Home Screen</b>.</p>
+      <button class="ghost-btn" data-act="copyurl">Copy link</button></div>`;
+  }
+  return '';
+}
+
 function welcomeHtml() {
   const waiting = E.countWaiting(course, state, state.session + 1);
   const lvl = E.levelFor(state.xp);
@@ -220,6 +233,7 @@ function welcomeHtml() {
     </button>`;
   }).join('');
   return `<article class="page welcome">
+    ${storageWarning()}
     <section class="hero">
       <div class="hero-pills"><span class="pill">v0.5</span><span class="pill">java core</span><span class="pill solid">spaced repetition</span></div>
       <h1 class="mega">MEMOIZE<span class="cursor">_</span></h1>
@@ -514,6 +528,11 @@ function act(name) {
       saveBackup(state).then(r => { if (r !== 'cancelled') { log('<span class="ok">✔ progress saved to a file</span>'); render(); } });
       break;
     case 'synccopy': copySyncLink(); break;
+    case 'copyurl':
+      navigator.clipboard.writeText(location.origin + location.pathname)
+        .then(() => log('<span class="ok">✔ link copied: paste it into Safari or Chrome</span>'))
+        .catch(() => prompt('Copy this link and open it in Safari or Chrome:', location.origin + location.pathname));
+      break;
     case 'syncpaste': pasteSyncLink(); break;
     case 'restore': document.querySelector('[data-restore]').click(); break;
     case 'hint': showHint(); break;
@@ -639,7 +658,10 @@ function submit(ok, selfChecked = false) {
   if (gained) addXp(state, gained);
   run.xp += gained;
   run.lastOk = ok;
-  if (card.type !== 'THEORY') { run.answered++; if (ok) run.right++; }
+  if (card.type !== 'THEORY') {
+    run.answered++; if (ok) run.right++;
+    if (touchStreak(state)) run.streakGrew = true; // counts today even if the session is left halfway
+  }
 
   if (card.type === 'THEORY') { save(); sound.tap(); next(); return; }
   run.phase = 'done';
@@ -690,7 +712,7 @@ function next() {
 
 function finishSession() {
   const r = run;
-  const grew = r.answered > 0 ? touchStreak(state) : false;
+  const grew = !!r.streakGrew;
   const newly = course.filter(m => E.mastery(m, state) >= E.UNLOCK && !r.masteredBefore.includes(m.number));
   newly.forEach(m => { if (!state.badges.includes(m.number)) state.badges.push(m.number); });
   const lvl = E.levelFor(state.xp);
@@ -757,6 +779,7 @@ async function init() {
       log(`<span class="info">⚠ ${state.lastBackup ? 'your last backup is ' + daysSinceBackup(state) + ' days old' : 'no backup of your progress yet'}: settings.json → Copy sync link</span>`);
     }
     askToKeepData();
+    if (inAppBrowser() || !storageWorks()) log('<span class="err">⚠ progress may not be saved in this browser: see the note on Welcome.md</span>');
     render();
     loadFromAddress();
   } catch (err) {

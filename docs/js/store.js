@@ -135,6 +135,30 @@ export async function readSyncLink(text) {
   return readBackup(new TextDecoder().decode(bytes));
 }
 
+// ── where are we running? Some places forget everything when you close them ──
+
+/** Instagram, Facebook, Telegram, TikTok… open links in their own mini browser, which often loses saved data. */
+export function inAppBrowser() {
+  const ua = navigator.userAgent || '';
+  if (/Instagram/i.test(ua)) return 'Instagram';
+  if (/FBAN|FBAV|FB_IAB/i.test(ua)) return 'Facebook';
+  if (/musical_ly|TikTok|BytedanceWebview/i.test(ua)) return 'TikTok';
+  if (/Telegram/i.test(ua) || window.TelegramWebviewProxy || window.TelegramWebview) return 'Telegram';
+  if (/\bLine\//i.test(ua)) return 'LINE';
+  return null;
+}
+
+/** False in private mode or when the browser blocks storage: then progress cannot be kept at all. */
+export function storageWorks() {
+  try {
+    const k = 'memoize.test';
+    localStorage.setItem(k, '1');
+    const ok = localStorage.getItem(k) === '1';
+    localStorage.removeItem(k);
+    return ok;
+  } catch (e) { return false; }
+}
+
 /** Asks the browser not to clear our storage when space runs low. */
 export function askToKeepData() {
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ignore */ }

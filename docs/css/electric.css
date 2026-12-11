@@ -178,3 +178,9 @@
 
 /* phones: the top Run button says just "Run" on a package page */
 @media (max-width: 480px) { .rb-pkg { display: none; } }
+
+/* loud note when progress may vanish (app mini browsers, private mode) */
+.save-warn { background: var(--pink); color: var(--ink); border-radius: 18px; padding: 14px 16px; margin: 0 0 14px; }
+.save-warn b { font-weight: 800; }
+.save-warn p { margin: 6px 0 10px; font-size: 14px; line-height: 1.45; }
+.save-warn .ghost-btn { background: var(--ink); color: #fff; border-color: var(--ink); }
