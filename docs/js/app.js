@@ -133,7 +133,33 @@ function render() {
   </div>`;
   bind();
   const c = $('.console'); if (c) c.scrollTop = c.scrollHeight;
+  syncHistory();
 }
+
+// ── Back: the phone's swipe-back and the browser's Back button return to the previous screen ──
+
+let restoring = false;
+const screenKey = () => view.kind === 'theory' ? `theory${view.card.module}` : activeKey();
+
+function syncHistory() {
+  if (restoring) return;
+  const key = screenKey();
+  if (history.state && history.state.screen === key) return;
+  if (!history.state) history.replaceState({ screen: key }, ''); else history.pushState({ screen: key }, '');
+}
+
+window.addEventListener('popstate', e => {
+  const key = (e.state && e.state.screen) || 'welcome';
+  restoring = true;
+  treeOpen = false;
+  if (key.startsWith('mod')) showModule(+key.slice(3));
+  else if (key.startsWith('theory')) showReadme(+key.slice(6));
+  else if (key === 'task' && run) { view = { kind: 'task' }; render(); }
+  else if (key === 'memory' || key === 'settings') act(key);
+  else showWelcome();
+  restoring = false;
+  history.replaceState({ screen: screenKey() }, '');
+});
 
 function activeKey() {
   if (view.kind === 'task') return 'task';
@@ -267,7 +293,7 @@ function moduleHtml(number) {
   const m = E.mastery(mod, state);
   const rows = mod.cards.map(c => {
     const p = E.progressOf(state, c.id);
-    return `<li><span class="fi ${c.type === 'THEORY' ? 'md' : 'java'}">${c.type === 'THEORY' ? '≡' : 'J'}</span><span class="nm">${escapeHtml(fileName(c))}</span><small>${TYPE_LABEL[c.type]}</small>${p.box ? dots(p.box) : '<small class="new">new</small>'}</li>`;
+    return `<li data-card="${c.id}" role="button" title="Open ${escapeHtml(fileName(c))}"><span class="fi ${c.type === 'THEORY' ? 'md' : 'java'}">${c.type === 'THEORY' ? '≡' : 'J'}</span><span class="nm">${escapeHtml(fileName(c))}</span><small>${TYPE_LABEL[c.type]}</small>${p.box ? dots(p.box) : '<small class="new">new</small>'}</li>`;
   }).join('');
   return `<article class="page">
     <p class="crumb">package ${pkgName(number)};</p>
@@ -513,12 +539,8 @@ function act(name) {
     case 'home': treeOpen = false; showWelcome(); break;
     case 'start': sound.tap(); startSession(null); break;
     case 'practice': sound.tap(); startSession(view.number); break;
-    case 'readme': {
-      const mod = course.find(m => m.number === view.number);
-      const th = mod.cards.find(c => c.type === 'THEORY');
-      if (th) { view = { kind: 'theory', card: th }; openTab('theory', `${pkgName(mod.number)}/README.md`, 'md'); render(); }
-      break;
-    }
+    case 'readme': showReadme(view.number); break;
+    case 'backmod': showModule(view.backTo); break;
     case 'memory': treeOpen = false; view = { kind: 'memory' }; openTab('memory', 'Memory.md', 'md'); render(); break;
     case 'settings': treeOpen = false; view = { kind: 'settings' }; openTab('settings', 'settings.json', 'cfg'); render(); break;
     case 'reset':
@@ -586,6 +608,13 @@ function closeTab(key) {
 function showWelcome() { view = { kind: 'welcome' }; render(); }
 function showModule(n) { treeOpen = false; view = { kind: 'module', number: n }; openTab(`mod${n}`, `${pkgName(n)}/`, 'cfg'); render(); }
 
+function showReadme(n) {
+  const mod = course.find(m => m.number === n);
+  const th = mod && mod.cards.find(c => c.type === 'THEORY');
+  if (th) { view = { kind: 'theory', card: th }; openTab('theory', `${pkgName(n)}/README.md`, 'md'); render(); }
+  else showModule(n);
+}
+
 function showHint() {
   const card = run.queue[run.index];
   if (run.hintsUsed >= card.hints.length) return;
@@ -608,6 +637,7 @@ function startSession(moduleNumber, onlyCardId = null) {
   treeOpen = false;
   run = {
     queue, index: 0, session, right: 0, answered: 0, xp: 0, retried: new Set(), used: new Set(queue.map(c => c.id)),
+    fromModule: onlyCardId ? queue[0].module : null, // opened one file from a package page: return there after
     masteredBefore: course.filter(m => E.mastery(m, state) >= E.UNLOCK).map(m => m.number), levelBefore: E.levelFor(state.xp).index,
   };
   save();
@@ -723,7 +753,7 @@ function finishSession() {
   tabs = tabs.filter(t => t.key !== 'task');
   openTab('report', 'BuildReport.md', 'md');
   view = {
-    kind: 'report', html: `<article class="page report">
+    kind: 'report', backTo: r.fromModule, html: `<article class="page report">
     <section class="hero ${acc >= 0.8 ? 'win' : ''}">
       <div class="hero-pills"><span class="pill">session ${r.session}</span><span class="pill lime">${r.right}/${r.answered} passed</span></div>
       <h1 class="mega small">${r.answered ? (acc >= 0.8 ? 'BUILD<br>SUCCESSFUL' : 'BUILD<br>FINISHED') : 'SESSION<br>CLOSED'}</h1>
@@ -738,7 +768,7 @@ function finishSession() {
     ${levelUp ? `<div class="banner">⬆ Promoted to <b>${lvl.name}</b></div>` : ''}
     ${newly.map(m => `<div class="banner ok">✓ package <b>${pkgName(m.number)}</b> mastered</div>`).join('')}
     <p class="tagline">${r.answered && r.right < r.answered ? 'Failed files are not failures: they simply come back sooner.' : 'Every file you ran moved up a box.'}</p>
-    <div class="cta"><button class="big-run" data-act="home">Continue ▶</button></div>
+    <div class="cta">${r.fromModule ? `<button class="big-run" data-act="backmod">Back to ${pkgName(r.fromModule)}/ ▶</button>` : '<button class="big-run" data-act="home">Continue ▶</button>'}</div>
   </article>`,
   };
   clearConsole();

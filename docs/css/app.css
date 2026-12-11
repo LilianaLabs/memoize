@@ -171,6 +171,8 @@ kbd { background: var(--panel-2); border: 1px solid var(--line); border-bottom-w
 .files small { white-space: nowrap; }
 .files small { color: var(--dim); }
 .files small.new { color: var(--lime); }
+.files li[data-card] { cursor: pointer; border-radius: 6px; transition: background .15s; }
+.files li[data-card]:hover, .files li[data-card]:active { background: rgba(255, 255, 255, .06); }
 .box-row { display: grid; grid-template-columns: 50px 1fr 26px 110px; gap: 12px; align-items: center; margin-bottom: 8px; font: 12.5px var(--mono); }
 .box-row small { color: var(--dim); }
 .acc { display: flex; align-items: center; gap: 12px; }
