@@ -1,0 +1,304 @@
+MODULE 21 | Programmer thinking | Word problems, step by step | thinking
+
+@THEORY thk-theory
+title: From a story to code
+text:
+An exam task is a story: "A shop sells products. A cart holds products and gives a 10% discount over 200 000 sum." Do not start with main. Start with the story.
+
+1. Nouns become classes and fields: Product, Cart, name, price.
+2. Verbs become methods: add, total, borrow, buy.
+3. Write what goes in and what comes out: total() takes nothing and returns an int.
+4. Solve one example by hand first: 150 000 + 70 000 = 220 000, minus 10% = 198 000. Now you know what the program must print.
+5. Find the edges: 0, an empty list, a negative number, exactly the limit (200 000 itself).
+6. Build in small steps and run after each one.
+
+    class Cart {
+        private ArrayList<Product> items = new ArrayList<>();
+        void add(Product p) { items.add(p); }
+        int total() { ... }
+    }
+
+Trap: "from 100 000" means >= 100000. "Over 100 000" means > 100000. One sign, one lost customer.
+
+Trap: int / int drops the fraction. An average of 4, 5, 5 is not 4.
+
+Pro tip: rounding up without double: (total + people - 1) / people. 61 minutes in started hours: (61 + 59) / 60 = 2.
+
+RU: Задача — это история. Существительные → классы и поля, глаголы → методы. Сначала реши пример руками, потом найди границы (0, пусто, ровно лимит), и только потом пиши код маленькими шагами.
+@END
+
+@CHOICE thk-choice1
+title: Nouns and verbs
+prompt: "A library lends books to readers. A reader can borrow at most 3 books." Which word should become a method?
+option: Book
+option: Reader
+option: borrow
+option: library
+correct: c
+hint: Классы — это «кто/что», методы — «что делает».
+explain: borrow — действие, значит метод: reader.borrow(). Book и Reader — существительные, из них получаются классы. «at most 3» станет проверкой внутри borrow.
+@END
+
+@CHOICE thk-choice2
+title: Which collection?
+prompt: A game club keeps every player's score and looks it up by nickname. What fits best?
+option: int[]
+option: ArrayList<Integer>
+option: HashMap<String, Integer>
+option: one String
+correct: c
+hint: Ключевые слова: «искать по никнейму».
+explain: «Найти по имени» — это ключ → значение: HashMap<String, Integer>, scores.get("Ali"). В массиве или списке пришлось бы помнить, какой номер у какого игрока.
+@END
+
+@CHOICE thk-choice3
+title: The test that catches bugs
+prompt: Delivery is free from 100 000 sum. You can test the program with only one order. Which total is the most useful?
+option: 50 000
+option: 100 000
+option: 250 000
+option: 1
+correct: b
+hint: Где программисты ошибаются чаще всего: в середине или на границе?
+explain: Ровно 100 000 — граница. Именно там видно, написано ли >= или >. 50 000 и 250 000 сработают правильно почти в любом коде.
+@END
+
+@OUTPUT thk-out1
+title: Vending machine
+skill: object-state
+prompt: Trace both lines. Type them separated by a space.
+code:
+class VendingMachine {
+    private int balance = 0;
+
+    void insert(int coin) {
+        balance += coin;
+    }
+
+    String buy(String item, int price) {
+        if (balance < price) {
+            return "Need " + (price - balance) + " more";
+        }
+        int change = balance - price;
+        balance = 0;
+        return item + ", change " + change;
+    }
+}
+
+// in main:
+VendingMachine m = new VendingMachine();
+m.insert(5000);
+System.out.println(m.buy("Water", 7000));
+m.insert(5000);
+System.out.println(m.buy("Water", 7000));
+answer: Need 2000 more Water, change 3000
+hint: Первая покупка не прошла, но деньги остались в автомате. Сколько там после второй монеты?
+explain: После 5000 денег не хватает: 7000 − 5000 = 2000. balance не обнулился, после второй монеты там 10000. Покупка проходит, сдача 10000 − 7000 = 3000.
+@END
+
+@OUTPUT thk-out2
+title: Three books, no more
+skill: limits
+code:
+class Reader {
+    private int books = 0;
+
+    boolean borrow() {
+        if (books == 3) {
+            return false;
+        }
+        books++;
+        return true;
+    }
+}
+
+// in main:
+Reader r = new Reader();
+int ok = 0;
+for (int i = 0; i < 5; i++) {
+    if (r.borrow()) {
+        ok++;
+    }
+}
+System.out.println(ok + " of 5");
+answer: 3 of 5
+hint: Цикл просит 5 книг. Когда borrow начинает отвечать false?
+explain: Первые три вызова увеличивают books до 3 и возвращают true. Четвёртый и пятый упираются в проверку books == 3. Ограничение живёт внутри объекта, а не в main.
+@END
+
+@OUTPUT thk-out3
+title: Taxi for three
+skill: round-up
+code:
+int total = 50000;
+int people = 3;
+int each = (total + people - 1) / people;
+System.out.println(each + " " + (each * people - total));
+answer: 16667 1
+hint: 50002 / 3 в int. Потом умножь обратно на 3.
+explain: (50000 + 2) / 3 = 16667, это округление вверх без double. Вместе друзья платят 50001: на 1 сум больше, зато таксист не останется должен.
+@END
+
+@OUTPUT thk-out4
+title: Leaderboard
+skill: map-max
+code:
+import java.util.HashMap;
+
+// in main:
+HashMap<String, Integer> score = new HashMap<>();
+score.put("Ali", 10);
+score.put("Dina", 15);
+score.put("Ali", score.get("Ali") + 8);
+String best = "";
+int top = -1;
+for (String name : score.keySet()) {
+    if (score.get(name) > top) {
+        top = score.get(name);
+        best = name;
+    }
+}
+System.out.println(best + " " + top);
+answer: Ali 18
+hint: put с тем же ключом не добавляет второго Ali, а заменяет значение.
+explain: У Ali было 10, потом put("Ali", 10 + 8) заменил значение на 18. Поиск максимума: 18 больше, чем 15 у Dina. Это классический шаблон «лучший игрок».
+@END
+
+@BUG thk-bug1
+title: Exactly one hundred thousand
+skill: boundaries
+prompt: Delivery is free from 100 000 sum. A customer orders exactly 100 000 and still pays 15 000. Tap the line with the bug.
+line: 3
+code:
+int total = 100000;
+int delivery;
+if (total > 100000) {
+    delivery = 0;
+} else {
+    delivery = 15000;
+}
+System.out.println(total + delivery);
+fix:
+if (total >= 100000) {
+explain: «От 100 000» включает саму сумму 100 000, значит >=. С > бесплатная доставка начинается только со 100 001. Такие ошибки находят тестом ровно на границе.
+@END
+
+@BUG thk-bug2
+title: The average that lies
+skill: int-division
+prompt: Ratings are 4, 5 and 5, but the program prints 4.0. Tap the line with the bug.
+line: 6
+code:
+int[] ratings = {4, 5, 5};
+int sum = 0;
+for (int r : ratings) {
+    sum += r;
+}
+double average = sum / ratings.length;
+System.out.println(average);
+fix:
+double average = (double) sum / ratings.length;
+explain: sum и ratings.length оба int, поэтому 14 / 3 = 4, и только потом 4 превращается в 4.0. Приведи одно из чисел к double до деления: (double) sum / ratings.length = 4.666…
+@END
+
+@COMPILE thk-comp1
+title: Every path returns
+skill: return-paths
+code:
+class Exam {
+    static String grade(int points) {
+        if (points >= 86) {
+            return "excellent";
+        } else if (points >= 56) {
+            return "pass";
+        }
+    }
+}
+compiles: no
+hint: Что вернёт метод, если points = 30?
+explain: Не скомпилируется: missing return statement. Если points меньше 56, метод доходит до конца без return. Добавь последнюю ветку: else { return "fail"; } или return "fail"; после if.
+@END
+
+@PARSONS thk-parsons1
+title: Over budget
+prompt: Put the lines in order: count how many prices are over the budget.
+lines:
+int[] prices = {12000, 45000, 8000, 30000};
+int budget = 20000;
+int over = 0;
+for (int p : prices) {
+    if (p > budget) {
+        over++;
+    }
+}
+System.out.println(over);
+hint: Сначала данные и счётчик, потом цикл, внутри цикла проверка, печать в самом конце.
+explain: Шаблон «посчитай, сколько подходит»: счётчик = 0 до цикла, ++ внутри if, печать после цикла. Здесь 2: 45000 и 30000.
+@END
+
+@WRITE thk-write1
+title: Shop cart
+prompt: Exam classic. Write a class Product (name, price) and a class Cart that keeps products in an ArrayList. Cart has add(Product p) and total(). Over 200 000 sum total() gives a 10% discount. In main add headphones for 150 000 and a case for 70 000 and print the total (198000).
+hint: Сначала Product с конструктором. Потом Cart: список, add, total с циклом. Скидку проверяй после цикла.
+solution:
+import java.util.ArrayList;
+
+class Product {
+    String name;
+    int price;
+
+    Product(String name, int price) {
+        this.name = name;
+        this.price = price;
+    }
+}
+
+class Cart {
+    private ArrayList<Product> items = new ArrayList<>();
+
+    void add(Product p) {
+        items.add(p);
+    }
+
+    int total() {
+        int sum = 0;
+        for (Product p : items) {
+            sum += p.price;
+        }
+        if (sum > 200000) {
+            sum = sum * 90 / 100;
+        }
+        return sum;
+    }
+}
+
+// in main:
+Cart cart = new Cart();
+cart.add(new Product("Headphones", 150000));
+cart.add(new Product("Case", 70000));
+System.out.println(cart.total());
+check: The constructor fills both fields with this.name and this.price
+check: The list is private inside Cart, main only calls add and total
+check: The discount is checked after the loop, on the whole sum
+check: sum * 90 / 100 keeps the int (sum * 0.9 would not fit into an int)
+@END
+
+@WRITE thk-write2
+title: Game club hours
+prompt: A game club charges 12 000 sum per hour, and every started hour counts as a full one (61 minutes = 2 hours). Write static int price(int minutes) and print price(61) and price(120).
+hint: Округление вверх без double: (minutes + 59) / 60.
+solution:
+class Club {
+    static int price(int minutes) {
+        int hours = (minutes + 59) / 60;
+        return hours * 12000;
+    }
+}
+
+// in main:
+System.out.println(Club.price(61));
+System.out.println(Club.price(120));
+check: (minutes + 59) / 60 rounds up without double
+check: price(120) is 24000, not 36000: exactly 2 hours stay 2 hours
+check: price(0) gives 0
+@END

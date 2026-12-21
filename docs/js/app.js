@@ -190,7 +190,6 @@ function treeHtml() {
   return `<h4>Project</h4>
     <button class="node root" data-act="home"><span class="arrow">▾</span><span class="pk">📁</span><span class="nm">src</span></button>
     ${mods}
-    <div class="node soon"><span class="arrow">▸</span><span class="pk">▣</span><span class="nm">thinking</span><small>soon</small></div>
     <h4>Tools</h4>
     <button class="node" data-act="memory"><span class="arrow"></span><span class="pk">◎</span><span class="nm">Memory.md</span></button>
     <button class="node" data-act="settings"><span class="arrow"></span><span class="pk">⚙</span><span class="nm">settings.json</span></button>`;
@@ -261,7 +260,7 @@ function welcomeHtml() {
   return `<article class="page welcome">
     ${storageWarning()}
     <section class="hero">
-      <div class="hero-pills"><span class="pill">v0.5</span><span class="pill">java core</span><span class="pill solid">spaced repetition</span></div>
+      <div class="hero-pills"><span class="pill">v0.6</span><span class="pill">java core</span><span class="pill solid">spaced repetition</span></div>
       <h1 class="mega">MEMOIZE<span class="cursor">_</span></h1>
       <p class="hero-sub">java you <em>won't</em> forget</p>
       <div class="hero-cta">
@@ -415,7 +414,7 @@ function settingsHtml() {
     <p class="tagline">Or as a file: <button class="link-btn" data-act="backup">save file</button> · <button class="link-btn" data-act="restore">load file</button></p>
     <input type="file" accept=".json,application/json" data-restore hidden>
     <h2>## Install on your phone</h2><p>iPhone: Safari → Share → Add to Home Screen. Android: Chrome menu → Install app.</p>
-    <h2>## About</h2><p>Memoize v0.5. A Java trainer I made for myself, built with AI as my teacher. Progress stays only on this device, until you save a backup.</p>
+    <h2>## About</h2><p>Memoize v0.6. A Java trainer I made for myself, built with AI as my teacher. Progress stays only on this device, until you save a backup.</p>
     <button class="ghost-btn danger" data-act="reset">Reset all progress</button></article>`;
 }
 
@@ -803,7 +802,7 @@ async function init() {
   try {
     course = await loadCourse();
     for (const m of course) if (m.pkg) PKG[m.number] = m.pkg;
-    log('<span class="muted">Memoize v0.5 · course loaded: ' + course.length + ' packages, ' + E.allCards(course).length + ' files</span>');
+    log('<span class="muted">Memoize v0.6 · course loaded: ' + course.length + ' packages, ' + E.allCards(course).length + ' files</span>');
     const practised = Object.keys(state.cards).length;
     if (practised >= 10 && daysSinceBackup(state) >= 7) {
       log(`<span class="info">⚠ ${state.lastBackup ? 'your last backup is ' + daysSinceBackup(state) + ' days old' : 'no backup of your progress yet'}: settings.json → Copy sync link</span>`);

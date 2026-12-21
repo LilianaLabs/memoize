@@ -54,7 +54,7 @@ java tools/ContentCheck.java
 
 ## Modules
 
-20 modules, 171 cards, every example taken from a real task (a shop, a cash desk, a library, a bank).
+21 modules, 185 cards, every example taken from a real task (a shop, a cash desk, a library, a bank).
 
 | Basics | Objects | OOP | Beyond |
 |---|---|---|---|
@@ -63,12 +63,10 @@ java tools/ContentCheck.java
 | 3. Strings | 9. public, private & getters | 15. Overriding & polymorphism | 20. ArrayList & HashMap |
 | 4. Methods | 10. static vs instance | 16. Abstract classes | |
 | 5. Scanner: reading input | 11. Calling another class | 17. Interfaces | |
-| 6. Arrays | 12. Files & packages | | |
+| 6. Arrays | 12. Files & packages | | 21. Programmer thinking: word problems |
 
 ## Roadmap
 
-- **Programmer thinking:** exam-style word problems (shop, library, game club, vending machine)
-  broken into classes, fields and methods step by step
 - Real code checking on the laptop: write code, press Run, see the tests pass
 - Topic decks by date instead of by session
 - Automatic sync with an account (a sync link already works, no server)

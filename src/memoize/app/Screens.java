@@ -24,9 +24,7 @@ public final class Screens {
     }
 
     /** Modules that are planned but not written yet. */
-    private static final String[] COMING_SOON = {
-            "Programmer thinking: real word problems"
-    };
+    private static final String[] COMING_SOON = {};
 
     public static void splash() {
         ConsoleUI.clear();
