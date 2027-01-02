@@ -7,8 +7,11 @@
 **memoize** (verb): what a program does when it remembers a result so it never has to compute it again.
 This app does the same for my head.
 
-A Java trainer I made for myself, because the courses I tried felt slow and paywalled,
-and I needed practice, not just theory.
+**Theory without practice is nothing.**
+
+Before my second Java course I had to go over everything again. I had the textbook,
+but not enough practice. So I built my own trainer: a short piece of theory,
+then tasks right after it.
 
 It mixes short theory with tasks (trace the output, will it compile, find the bug,
 build the code from lines, write it yourself) and uses spaced repetition:
@@ -16,7 +19,13 @@ what I forget comes back sooner, what I know comes back rarely.
 A mistake brings a *different* task on the same idea, and missed "mix" tasks
 send the older topic back for review.
 
-Built with AI as my teacher and pair programmer.
+## Who did what
+
+- **Me:** the idea, the format of the tasks, the look and the decisions along the way.
+- **AI (Claude):** wrote the code and the tasks with me, as my teacher and pair programmer.
+- **Checking:** the Java compiler re-checks the code tasks on every push.
+
+The interface and code are in English, the explanations are in Russian.
 
 ## Use it
 
